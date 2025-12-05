@@ -1,6 +1,8 @@
-﻿using System;
-using System.Web.Mvc;
-using System.Web.Routing;
+using System;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Routing;
+
 
 namespace Nop.Web.Framework.Seo
 {
@@ -38,7 +40,7 @@ namespace Nop.Web.Framework.Seo
                 throw new ArgumentNullException("url");
             }
 
-            var route = new GenericPathRoute(url, new MvcRouteHandler())
+            var route = new GenericPathRoute(url, null)
             {
                 Defaults = new RouteValueDictionary(defaults),
                 Constraints = new RouteValueDictionary(constraints),

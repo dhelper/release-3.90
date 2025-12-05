@@ -4,9 +4,10 @@ using System.Configuration;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Web;
 using Nop.Core.Data;
 using Nop.Core.Infrastructure;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Core
 {
@@ -15,9 +16,9 @@ namespace Nop.Core
     /// </summary>
     public partial class WebHelper : IWebHelper
     {
-        #region Fields 
+        #region Fields
 
-        private readonly HttpContextBase _httpContext;
+        private readonly HttpContext _httpContext;
         private readonly string[] _staticFileExtensions;
 
         #endregion
@@ -28,7 +29,7 @@ namespace Nop.Core
         /// Ctor
         /// </summary>
         /// <param name="httpContext">HTTP context</param>
-        public WebHelper(HttpContextBase httpContext)
+        public WebHelper(HttpContext httpContext)
         {
             this._httpContext = httpContext;
             this._staticFileExtensions = new[] { ".axd", ".ashx", ".bmp", ".css", ".gif", ".htm", ".html", ".ico", ".jpeg", ".jpg", ".js", ".png", ".rar", ".zip" };
@@ -38,7 +39,7 @@ namespace Nop.Core
 
         #region Utilities
 
-        protected virtual Boolean IsRequestAvailable(HttpContextBase httpContext)
+        protected virtual Boolean IsRequestAvailable(HttpContext httpContext)
         {
             if (httpContext == null)
                 return false;
@@ -74,11 +75,11 @@ namespace Nop.Core
         {
             try
             {
-                //When a new plugin is dropped in the Plugins folder and is installed into nopCommerce, 
-                //even if the plugin has registered routes for its controllers, 
-                //these routes will not be working as the MVC framework couldn't 
-                //find the new controller types and couldn't instantiate the requested controller. 
-                //That's why you get these nasty errors 
+                //When a new plugin is dropped in the Plugins folder and is installed into nopCommerce,
+                //even if the plugin has registered routes for its controllers,
+                //these routes will not be working as the MVC framework couldn't
+                //find the new controller types and couldn't instantiate the requested controller.
+                //That's why you get these nasty errors
                 //i.e "Controller does not implement IController".
                 //The issue is described here: http://www.nopcommerce.com/boards/t/10969/nop-20-plugin.aspx?p=4#51318
                 //The solution is to touch global.asax file
@@ -104,8 +105,14 @@ namespace Nop.Core
             string referrerUrl = string.Empty;
 
             //URL referrer is null in some case (for example, in IE 8)
-            if (IsRequestAvailable(_httpContext) && _httpContext.Request.UrlReferrer != null)
-                referrerUrl = _httpContext.Request.UrlReferrer.PathAndQuery;
+            if (IsRequestAvailable(_httpContext) && _httpContext.Request.Headers.ContainsKey("Referer"))
+            {
+                var refererHeader = _httpContext.Request.Headers["Referer"].ToString();
+                if (!string.IsNullOrEmpty(refererHeader) && Uri.TryCreate(refererHeader, UriKind.Absolute, out Uri refererUri))
+                {
+                    referrerUrl = refererUri.PathAndQuery;
+                }
+            }
 
             return referrerUrl;
         }
@@ -137,10 +144,10 @@ namespace Nop.Core
                     }
 
                     //it's used for identifying the originating IP address of a client connecting to a web server
-                    //through an HTTP proxy or load balancer. 
-                    string xff = _httpContext.Request.Headers.AllKeys
+                    //through an HTTP proxy or load balancer.
+                    string xff = _httpContext.Request.Headers.Keys
                         .Where(x => forwardedHttpHeader.Equals(x, StringComparison.InvariantCultureIgnoreCase))
-                        .Select(k => _httpContext.Request.Headers[k])
+                        .Select(k => _httpContext.Request.Headers[k].ToString())
                         .FirstOrDefault();
 
                     //if you want to exclude private IP addresses, then see http://stackoverflow.com/questions/2577496/how-can-i-get-the-clients-ip-address-in-asp-net-mvc
@@ -151,12 +158,12 @@ namespace Nop.Core
                     }
                 }
 
-                if (String.IsNullOrEmpty(result) && _httpContext.Request.UserHostAddress != null)
+                if (String.IsNullOrEmpty(result) && _httpContext.Connection?.RemoteIpAddress != null)
                 {
-                    result = _httpContext.Request.UserHostAddress;
+                    result = _httpContext.Connection.RemoteIpAddress.ToString();
                 }
             }
-            catch 
+            catch
             {
                 return result;
             }
@@ -196,12 +203,12 @@ namespace Nop.Core
         {
             if (!IsRequestAvailable(_httpContext))
                 return string.Empty;
-            
+
             //get the host considering using SSL
             var url = GetStoreHost(useSsl).TrimEnd('/');
 
             //get full URL with or without query string
-            url += includeQueryString ? _httpContext.Request.RawUrl : _httpContext.Request.Path;
+            url += includeQueryString ? _httpContext.Request.Path + _httpContext.Request.QueryString : _httpContext.Request.Path;
 
             return url.ToLowerInvariant();
         }
@@ -252,11 +259,15 @@ namespace Nop.Core
                 if (!IsRequestAvailable(_httpContext))
                     return result;
 
-                //put this method is try-catch 
+                //put this method is try-catch
                 //as described here http://www.nopcommerce.com/boards/t/21356/multi-store-roadmap-lets-discuss-update-done.aspx?p=6#90196
-                if (_httpContext.Request.ServerVariables[name] != null)
+                if (name == "HTTP_HOST")
                 {
-                    result = _httpContext.Request.ServerVariables[name];
+                    result = _httpContext.Request.Host.Value;
+                }
+                else if (_httpContext.Request.Headers.ContainsKey(name))
+                {
+                    result = _httpContext.Request.Headers[name].ToString();
                 }
             }
             catch
@@ -306,7 +317,7 @@ namespace Nop.Core
                 if (useSsl)
                 {
                     result = !String.IsNullOrWhiteSpace(currentStore.SecureUrl) ?
-                        //Secure URL specified. 
+                        //Secure URL specified.
                         //So a store owner don't want it to be detected automatically.
                         //In this case let's use the specified secure URL
                         currentStore.SecureUrl :
@@ -383,7 +394,7 @@ namespace Nop.Core
         /// These are the file extensions considered to be static resources:
         /// .css
         ///	.gif
-        /// .png 
+        /// .png
         /// .jpg
         /// .jpeg
         /// .js
@@ -395,8 +406,8 @@ namespace Nop.Core
             if (request == null)
                 throw new ArgumentNullException("request");
 
-            string path = request.Path;
-            string extension = VirtualPathUtility.GetExtension(path);
+            string path = request.Path.ToString();
+            string extension = Path.GetExtension(path);
 
             if (extension == null) return false;
 
@@ -582,8 +593,8 @@ namespace Nop.Core
         public virtual T QueryString<T>(string name)
         {
             string queryParam = null;
-            if (IsRequestAvailable(_httpContext) && _httpContext.Request.QueryString[name] != null)
-                queryParam = _httpContext.Request.QueryString[name];
+            if (IsRequestAvailable(_httpContext) && _httpContext.Request.Query.ContainsKey(name))
+                queryParam = _httpContext.Request.Query[name].ToString();
 
             if (!String.IsNullOrEmpty(queryParam))
                 return CommonHelper.To<T>(queryParam);
@@ -598,33 +609,21 @@ namespace Nop.Core
         /// <param name="redirectUrl">Redirect URL; empty string if you want to redirect to the current page URL</param>
         public virtual void RestartAppDomain(bool makeRedirect = false, string redirectUrl = "")
         {
-            if (CommonHelper.GetTrustLevel() > AspNetHostingPermissionLevel.Medium)
+            // In ASP.NET Core, application restarts are triggered by touching configuration files
+            bool success = TryWriteWebConfig();
+            if (!success)
             {
-                //full trust
-                HttpRuntime.UnloadAppDomain();
-
-                TryWriteGlobalAsax();
+                throw new NopException("nopCommerce needs to be restarted due to a configuration change, but was unable to do so." + Environment.NewLine +
+                    "To prevent this issue in the future, a change to the web server configuration is required:" + Environment.NewLine +
+                    "- give the application write access to the 'web.config' file.");
             }
-            else
-            {
-                //medium trust
-                bool success = TryWriteWebConfig();
-                if (!success)
-                {
-                    throw new NopException("nopCommerce needs to be restarted due to a configuration change, but was unable to do so." + Environment.NewLine +
-                        "To prevent this issue in the future, a change to the web server configuration is required:" + Environment.NewLine +
-                        "- run the application in a full trust environment, or" + Environment.NewLine +
-                        "- give the application write access to the 'web.config' file.");
-                }
-                success = TryWriteGlobalAsax();
+            success = TryWriteGlobalAsax();
 
-                if (!success)
-                {
-                    throw new NopException("nopCommerce needs to be restarted due to a configuration change, but was unable to do so." + Environment.NewLine +
-                        "To prevent this issue in the future, a change to the web server configuration is required:" + Environment.NewLine +
-                        "- run the application in a full trust environment, or" + Environment.NewLine +
-                        "- give the application write access to the 'Global.asax' file.");
-                }
+            if (!success)
+            {
+                throw new NopException("nopCommerce needs to be restarted due to a configuration change, but was unable to do so." + Environment.NewLine +
+                    "To prevent this issue in the future, a change to the web server configuration is required:" + Environment.NewLine +
+                    "- give the application write access to the 'Global.asax' file.");
             }
 
             // If setting up extensions/modules requires an AppDomain restart, it's very unlikely the
@@ -646,7 +645,7 @@ namespace Nop.Core
             get
             {
                 var response = _httpContext.Response;
-                return response.IsRequestBeingRedirected;
+                return response.StatusCode >= 300 && response.StatusCode < 400;
             }
         }
 

@@ -1,15 +1,18 @@
-﻿using System.Collections.Specialized;
-using System.Web;
+using System.Collections.Specialized;
 using Nop.Core.Fakes;
 using Nop.Tests;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Core.Tests
 {
     [TestFixture]
     public class WebHelperTests
     {
-        private HttpContextBase _httpContext;
+        private HttpContext _httpContext;
         private IWebHelper _webHelper;
 
         [Test]

@@ -1,20 +1,25 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Web;
-using System.Web.Mvc;
-using System.Web.WebPages;
+using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+
 
 namespace Nop.Web.Framework.UI
 {
     public static class DataListExtensions
     {
-        public static IHtmlString DataList<T>(this HtmlHelper helper, IEnumerable<T> items, int columns,
-            Func<T, HelperResult> template) 
+        public static IHtmlContent DataList<T>(this HtmlHelper helper, IEnumerable<T> items, int columns,
+            Func<T, IHtmlContent> template)
             where T : class
         {
             if (items == null)
-                return new HtmlString("");
+                return new Microsoft.AspNetCore.Html.HtmlString("");
 
             var sb = new StringBuilder();
             sb.Append("<table>");
@@ -28,8 +33,13 @@ namespace Nop.Web.Framework.UI
 
                 sb.Append("<td");
                 sb.Append(">");
-                
-                sb.Append(template(item).ToHtmlString());
+
+                var htmlContent = template(item);
+using (var writer = new StringWriter())
+                {
+                    htmlContent.WriteTo(writer, HtmlEncoder.Default);
+                    sb.Append(writer.ToString());
+                }
                 sb.Append("</td>");
 
                 cellIndex++;
@@ -53,7 +63,7 @@ namespace Nop.Web.Framework.UI
 
             sb.Append("</table>");
 
-            return new HtmlString(sb.ToString());
+            return new Microsoft.AspNetCore.Html.HtmlString(sb.ToString());
         }
     }
 }

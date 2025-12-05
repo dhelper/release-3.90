@@ -1,7 +1,5 @@
-﻿using System;
+using System;
 using System.Linq;
-using System.Web.Mvc;
-using System.Web.Routing;
 using Nop.Admin.Extensions;
 using Nop.Admin.Models.Tax;
 using Nop.Core.Domain.Tax;
@@ -10,6 +8,12 @@ using Nop.Services.Security;
 using Nop.Services.Tax;
 using Nop.Web.Framework.Kendoui;
 using Nop.Web.Framework.Mvc;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Routing;
+
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 
 namespace Nop.Admin.Controllers
 {

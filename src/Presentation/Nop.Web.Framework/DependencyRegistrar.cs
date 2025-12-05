@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Web;
 using Autofac;
 using Autofac.Builder;
 using Autofac.Core;
@@ -53,6 +52,8 @@ using Nop.Services.Vendors;
 using Nop.Web.Framework.Mvc.Routes;
 using Nop.Web.Framework.Themes;
 using Nop.Web.Framework.UI;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Web.Framework
 {
@@ -72,21 +73,23 @@ namespace Nop.Web.Framework
             //HTTP context and other related stuff
             builder.Register(c => 
                 //register FakeHttpContext when HttpContext is not available
-                HttpContext.Current != null ?
-                (new HttpContextWrapper(HttpContext.Current) as HttpContextBase) :
+                /* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+HttpContext.Current != null ?
+                (new HttpContextWrapper(/* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+HttpContext.Current) as HttpContextBase) :
                 (new FakeHttpContext("~/") as HttpContextBase))
-                .As<HttpContextBase>()
+                .As<HttpContext>()
                 .InstancePerLifetimeScope();
-            builder.Register(c => c.Resolve<HttpContextBase>().Request)
+            builder.Register(c => c.Resolve<HttpContext>().Request)
                 .As<HttpRequestBase>()
                 .InstancePerLifetimeScope();
-            builder.Register(c => c.Resolve<HttpContextBase>().Response)
+            builder.Register(c => c.Resolve<HttpContext>().Response)
                 .As<HttpResponseBase>()
                 .InstancePerLifetimeScope();
-            builder.Register(c => c.Resolve<HttpContextBase>().Server)
+            builder.Register(c => c.Resolve<HttpContext>().Server)
                 .As<HttpServerUtilityBase>()
                 .InstancePerLifetimeScope();
-            builder.Register(c => c.Resolve<HttpContextBase>().Session)
+            builder.Register(c => c.Resolve<HttpContext>().Session)
                 .As<HttpSessionStateBase>()
                 .InstancePerLifetimeScope();
 

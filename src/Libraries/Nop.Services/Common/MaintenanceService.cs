@@ -2,14 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
-using System.Web;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain.Common;
 using Nop.Data;
+using Microsoft.Data.SqlClient;
+using Microsoft.AspNetCore.Hosting;
+
 
 namespace Nop.Services.Common
 {
@@ -23,7 +24,7 @@ namespace Nop.Services.Common
         private readonly IDataProvider _dataProvider;
         private readonly IDbContext _dbContext;
         private readonly CommonSettings _commonSettings;
-        private readonly HttpContextBase _httpContext;
+        private readonly IWebHostEnvironment _webHostEnvironment;
         #endregion
 
         #region Ctor
@@ -34,14 +35,14 @@ namespace Nop.Services.Common
         /// <param name="dataProvider">Data provider</param>
         /// <param name="dbContext">Database Context</param>
         /// <param name="commonSettings">Common settings</param>
-        /// <param name="httpContext">HTTP context</param>
+        /// <param name="webHostEnvironment">Web host environment</param>
         public MaintenanceService(IDataProvider dataProvider, IDbContext dbContext,
-            CommonSettings commonSettings, HttpContextBase httpContext)
+            CommonSettings commonSettings, IWebHostEnvironment webHostEnvironment)
         {
             this._dataProvider = dataProvider;
             this._dbContext = dbContext;
             this._commonSettings = commonSettings;
-            this._httpContext = httpContext;
+            this._webHostEnvironment = webHostEnvironment;
         }
 
         #endregion
@@ -50,7 +51,7 @@ namespace Nop.Services.Common
 
         protected virtual string GetBackupDirectoryPath()
         {
-            return string.Format("{0}Administration\\db_backups\\", _httpContext.Request.PhysicalApplicationPath);
+            return string.Format("{0}Administration\\db_backups\\", _webHostEnvironment.ContentRootPath);
         }
 
         protected virtual void CheckBackupSupported()
@@ -78,7 +79,7 @@ namespace Nop.Services.Common
                 var result = _dbContext.SqlQuery<decimal>(string.Format("SELECT IDENT_CURRENT('[{0}]')", tableName));
                 return Convert.ToInt32(result.FirstOrDefault());
             }
-            
+
             //stored procedures aren't supported
             return null;
         }

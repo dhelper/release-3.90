@@ -1,7 +1,9 @@
-﻿using System.IO;
-using System.Web.Mvc;
-using System.Web.UI;
+using System.IO;
 using Nop.Core.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+
 
 namespace Nop.Web.Framework.Security.Captcha
 {
@@ -10,7 +12,7 @@ namespace Nop.Web.Framework.Security.Captcha
         public static string GenerateCaptcha(this HtmlHelper helper)
         {
             var captchaSettings = EngineContext.Current.Resolve<CaptchaSettings>();
-            var htmlWriter = new HtmlTextWriter(new StringWriter());
+            var stringWriter = new StringWriter();
 
             var captchaControl = new GRecaptchaControl(captchaSettings.ReCaptchaVersion)
             {
@@ -19,9 +21,9 @@ namespace Nop.Web.Framework.Security.Captcha
                 PublicKey = captchaSettings.ReCaptchaPublicKey,
                 Language = captchaSettings.ReCaptchaLanguage
             };
-            captchaControl.RenderControl(htmlWriter);
+            captchaControl.RenderControl(stringWriter);
 
-            return htmlWriter.InnerWriter.ToString();
+            return stringWriter.ToString();
         }
     }
 }

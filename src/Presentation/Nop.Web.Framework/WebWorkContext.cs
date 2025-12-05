@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Linq;
-using System.Web;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Directory;
@@ -17,6 +16,8 @@ using Nop.Services.Localization;
 using Nop.Services.Stores;
 using Nop.Services.Vendors;
 using Nop.Web.Framework.Localization;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Web.Framework
 {
@@ -33,7 +34,7 @@ namespace Nop.Web.Framework
 
         #region Fields
 
-        private readonly HttpContextBase _httpContext;
+        private readonly HttpContext _httpContext;
         private readonly ICustomerService _customerService;
         private readonly IVendorService _vendorService;
         private readonly IStoreContext _storeContext;
@@ -58,7 +59,7 @@ namespace Nop.Web.Framework
 
         #region Ctor
 
-        public WebWorkContext(HttpContextBase httpContext,
+        public WebWorkContext(HttpContext httpContext,
             ICustomerService customerService,
             IVendorService vendorService,
             IStoreContext storeContext,
@@ -66,7 +67,7 @@ namespace Nop.Web.Framework
             ILanguageService languageService,
             ICurrencyService currencyService,
             IGenericAttributeService genericAttributeService,
-            TaxSettings taxSettings, 
+            TaxSettings taxSettings,
             CurrencySettings currencySettings,
             LocalizationSettings localizationSettings,
             IUserAgentHelper userAgentHelper,
@@ -91,7 +92,7 @@ namespace Nop.Web.Framework
 
         #region Utilities
 
-        protected virtual HttpCookie GetCustomerCookie()
+        protected virtual string GetCustomerCookie()
         {
             if (_httpContext == null || _httpContext.Request == null)
                 return null;
@@ -103,21 +104,20 @@ namespace Nop.Web.Framework
         {
             if (_httpContext != null && _httpContext.Response != null)
             {
-                var cookie = new HttpCookie(CustomerCookieName);
-                cookie.HttpOnly = true;
-                cookie.Value = customerGuid.ToString();
+                var cookieOptions = new CookieOptions();
+                cookieOptions.HttpOnly = true;
                 if (customerGuid == Guid.Empty)
                 {
-                    cookie.Expires = DateTime.Now.AddMonths(-1);
+                    cookieOptions.Expires = DateTime.Now.AddMonths(-1);
                 }
                 else
                 {
                     int cookieExpires = 24*365; //TODO make configurable
-                    cookie.Expires = DateTime.Now.AddHours(cookieExpires);
+                    cookieOptions.Expires = DateTime.Now.AddHours(cookieExpires);
                 }
 
-                _httpContext.Response.Cookies.Remove(CustomerCookieName);
-                _httpContext.Response.Cookies.Add(cookie);
+                _httpContext.Response.Cookies.Delete(CustomerCookieName);
+                _httpContext.Response.Cookies.Append(CustomerCookieName, customerGuid.ToString(), cookieOptions);
             }
         }
 
@@ -126,8 +126,8 @@ namespace Nop.Web.Framework
             if (_httpContext == null || _httpContext.Request == null)
                 return null;
 
-            string virtualPath = _httpContext.Request.AppRelativeCurrentExecutionFilePath;
-            string applicationPath = _httpContext.Request.ApplicationPath;
+            string virtualPath = _httpContext.Request.Path.Value;
+            string applicationPath = _httpContext.Request.PathBase.Value;
             if (!virtualPath.IsLocalizedUrl(applicationPath, false))
                 return null;
 
@@ -149,11 +149,14 @@ namespace Nop.Web.Framework
         protected virtual Language GetLanguageFromBrowserSettings()
         {
             if (_httpContext == null ||
-                _httpContext.Request == null ||
-                _httpContext.Request.UserLanguages == null)
+                _httpContext.Request == null)
                 return null;
 
-            var userLanguage = _httpContext.Request.UserLanguages.FirstOrDefault();
+            var acceptLanguageHeader = _httpContext.Request.Headers["Accept-Language"].ToString();
+            if (String.IsNullOrEmpty(acceptLanguageHeader))
+                return null;
+
+            var userLanguage = acceptLanguageHeader.Split(',').FirstOrDefault()?.Split(';').FirstOrDefault()?.Trim();
             if (String.IsNullOrEmpty(userLanguage))
                 return null;
 
@@ -191,7 +194,7 @@ namespace Nop.Web.Framework
                 }
 
                 //check whether request is made by a search engine
-                //in this case return built-in customer record for search engines 
+                //in this case return built-in customer record for search engines
                 //or comment the following two lines of code in order to disable this functionality
                 if (customer == null || customer.Deleted || !customer.Active || customer.RequireReLogin)
                 {
@@ -227,10 +230,10 @@ namespace Nop.Web.Framework
                 if (customer == null || customer.Deleted || !customer.Active || customer.RequireReLogin)
                 {
                     var customerCookie = GetCustomerCookie();
-                    if (customerCookie != null && !String.IsNullOrEmpty(customerCookie.Value))
+                    if (customerCookie != null && !String.IsNullOrEmpty(customerCookie))
                     {
                         Guid customerGuid;
-                        if (Guid.TryParse(customerCookie.Value, out customerGuid))
+                        if (Guid.TryParse(customerCookie, out customerGuid))
                         {
                             var customerByCookie = _customerService.GetCustomerByGuid(customerGuid);
                             if (customerByCookie != null &&
@@ -308,7 +311,7 @@ namespace Nop.Web.Framework
             {
                 if (_cachedLanguage != null)
                     return _cachedLanguage;
-                
+
                 Language detectedLanguage = null;
                 if (_localizationSettings.SeoFriendlyUrlsForLanguagesEnabled)
                 {
@@ -319,7 +322,7 @@ namespace Nop.Web.Framework
                 {
                     //get language from browser settings
                     //but we do it only once
-                    if (!this.CurrentCustomer.GetAttribute<bool>(SystemCustomerAttributeNames.LanguageAutomaticallyDetected, 
+                    if (!this.CurrentCustomer.GetAttribute<bool>(SystemCustomerAttributeNames.LanguageAutomaticallyDetected,
                         _genericAttributeService, _storeContext.CurrentStore.Id))
                     {
                         detectedLanguage = GetLanguageFromBrowserSettings();
@@ -388,7 +391,7 @@ namespace Nop.Web.Framework
             {
                 if (_cachedCurrency != null)
                     return _cachedCurrency;
-                
+
                 //return primary store currency when we're in admin area/mode
                 if (this.IsAdmin)
                 {
@@ -473,7 +476,7 @@ namespace Nop.Web.Framework
                 if (!_taxSettings.AllowCustomersToSelectTaxDisplayType)
                     return;
 
-                _genericAttributeService.SaveAttribute(this.CurrentCustomer, 
+                _genericAttributeService.SaveAttribute(this.CurrentCustomer,
                     SystemCustomerAttributeNames.TaxDisplayTypeId,
                     (int)value, _storeContext.CurrentStore.Id);
 

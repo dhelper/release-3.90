@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web;
 using Autofac;
 using Autofac.Core.Lifetime;
-using Autofac.Integration.Mvc;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Core.Infrastructure.DependencyManagement
 {
@@ -14,14 +14,17 @@ namespace Nop.Core.Infrastructure.DependencyManagement
     public class ContainerManager
     {
         private readonly IContainer _container;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
         /// <summary>
         /// Constructor
         /// </summary>
         /// <param name="container">Conainer</param>
-        public ContainerManager(IContainer container)
+        /// <param name="httpContextAccessor">HTTP context accessor</param>
+        public ContainerManager(IContainer container, IHttpContextAccessor httpContextAccessor = null)
         {
             this._container = container;
+            this._httpContextAccessor = httpContextAccessor;
         }
 
         /// <summary>
@@ -139,7 +142,7 @@ namespace Nop.Core.Infrastructure.DependencyManagement
             }
             throw new NopException("No constructor  was found that had all the dependencies satisfied.");
         }
-        
+
         /// <summary>
         /// Try to resolve srevice
         /// </summary>
@@ -188,7 +191,7 @@ namespace Nop.Core.Infrastructure.DependencyManagement
             }
             return scope.ResolveOptional(serviceType);
         }
-        
+
         /// <summary>
         /// Get current scope
         /// </summary>
@@ -197,8 +200,13 @@ namespace Nop.Core.Infrastructure.DependencyManagement
         {
             try
             {
-                if (HttpContext.Current != null)
-                    return AutofacDependencyResolver.Current.RequestLifetimeScope;
+                if (_httpContextAccessor?.HttpContext != null)
+                {
+                    var httpContext = _httpContextAccessor.HttpContext;
+                    var lifetimeScope = httpContext.RequestServices.GetService(typeof(ILifetimeScope)) as ILifetimeScope;
+                    if (lifetimeScope != null)
+                        return lifetimeScope;
+                }
 
                 //when such lifetime scope is returned, you should be sure that it'll be disposed once used (e.g. in schedule tasks)
                 return Container.BeginLifetimeScope(MatchingScopeLifetimeTags.RequestLifetimeScopeTag);

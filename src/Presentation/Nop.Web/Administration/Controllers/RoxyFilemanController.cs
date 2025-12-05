@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,10 +6,11 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
-using System.Web;
 using Nop.Core;
 using Nop.Services.Security;
 using Nop.Web.Framework.Security;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Admin.Controllers
 {
@@ -30,7 +31,7 @@ namespace Nop.Admin.Controllers
         
         //custom code by nopCommerce team
         private readonly IPermissionService _permissionService;
-        private readonly HttpContextBase _context;
+        private readonly HttpContext _context;
         private readonly HttpResponseBase _r;
 
         #endregion
@@ -38,7 +39,7 @@ namespace Nop.Admin.Controllers
         #region Ctor
 
         //custom code by nopCommerce team
-        public RoxyFilemanController(IPermissionService permissionService, HttpContextBase context)
+        public RoxyFilemanController(IPermissionService permissionService, HttpContext context)
         {
             this._permissionService = permissionService;
             this._context = context;

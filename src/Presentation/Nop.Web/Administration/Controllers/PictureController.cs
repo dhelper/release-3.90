@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Web;
-using System.Web.Mvc;
 using Nop.Core;
 using Nop.Services.Media;
 using Nop.Web.Framework.Security;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Admin.Controllers
 {

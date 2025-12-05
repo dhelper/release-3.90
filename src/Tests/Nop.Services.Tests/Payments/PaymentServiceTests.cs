@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Nop.Core.Domain.Orders;
 using Nop.Core.Domain.Payments;
@@ -8,6 +8,8 @@ using Nop.Services.Payments;
 using Nop.Tests;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Services.Tests.Payments
 {

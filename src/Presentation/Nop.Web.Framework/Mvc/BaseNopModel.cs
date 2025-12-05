@@ -1,5 +1,7 @@
-﻿using System.Collections.Generic;
-using System.Web.Mvc;
+using System.Collections.Generic;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 
 namespace Nop.Web.Framework.Mvc
 {
@@ -25,11 +27,11 @@ namespace Nop.Web.Framework.Mvc
         /// </summary>
         protected virtual void PostInitialize()
         {
-            
+
         }
 
         /// <summary>
-        /// Use this property to store any custom value for your models. 
+        /// Use this property to store any custom value for your models.
         /// </summary>
         public Dictionary<string, object> CustomProperties { get; set; }
     }

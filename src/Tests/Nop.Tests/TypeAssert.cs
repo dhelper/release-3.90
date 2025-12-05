@@ -1,5 +1,7 @@
-﻿using System;
+using System;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Tests
 {
@@ -11,7 +13,7 @@ namespace Nop.Tests
                 Assert.IsNull(instance);
             else
                 Assert.IsNotNull(instance, "Instance was null");
-            Assert.AreEqual(expected.GetType(), instance.GetType(), "Expected: " + expected.GetType() + ", was: " + instance.GetType() + " was not of type " + instance.GetType());
+            ClassicAssert.AreEqual(expected.GetType(), instance.GetType(), "Expected: " + expected.GetType() + ", was: " + instance.GetType() + " was not of type " + instance.GetType());
         }
 
         public static void AreEqual(Type expected, object instance)
@@ -20,7 +22,7 @@ namespace Nop.Tests
                 Assert.IsNull(instance);
             else
                 Assert.IsNotNull(instance, "Instance was null");
-            Assert.AreEqual(expected, instance.GetType(), "Expected: " + expected + ", was: " + instance.GetType() + " was not of type " + instance.GetType());
+            ClassicAssert.AreEqual(expected, instance.GetType(), "Expected: " + expected + ", was: " + instance.GetType() + " was not of type " + instance.GetType());
         }
 
         public static void Equals<T>(object instance)

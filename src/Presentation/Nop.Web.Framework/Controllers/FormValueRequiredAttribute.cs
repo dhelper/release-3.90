@@ -1,15 +1,17 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
+
 
 namespace Nop.Web.Framework.Controllers
 {
     /// <summary>
     /// Attribute to validate whether a certain form name (or value) was submitted
     /// </summary>
-    public class FormValueRequiredAttribute : ActionMethodSelectorAttribute
+    public class FormValueRequiredAttribute : Attribute, IActionConstraint
     {
         private readonly string[] _submitButtonNames;
         private readonly FormValueRequirement _requirement;
@@ -31,8 +33,20 @@ namespace Nop.Web.Framework.Controllers
             this._requirement = requirement;
         }
 
-        public override bool IsValidForRequest(ControllerContext controllerContext, MethodInfo methodInfo)
+        public int Order => 0;
+
+        public bool Accept(ActionConstraintContext context)
         {
+            if (context == null)
+                return false;
+
+            var httpContext = context.RouteContext.HttpContext;
+
+            if (!httpContext.Request.HasFormContentType)
+                return false;
+
+            var form = httpContext.Request.Form;
+
             foreach (string buttonName in _submitButtonNames)
             {
                 try
@@ -44,15 +58,13 @@ namespace Nop.Web.Framework.Controllers
                                 if (_validateNameOnly)
                                 {
                                     //"name" only
-                                    if (controllerContext.HttpContext.Request.Form.AllKeys.Any(x => x.Equals(buttonName, StringComparison.InvariantCultureIgnoreCase)))
+                                    if (form.Keys.Any(x => x.Equals(buttonName, StringComparison.InvariantCultureIgnoreCase)))
                                         return true;
                                 }
                                 else
                                 {
                                     //validate "value"
-                                    //do not iterate because "Invalid request" exception can be thrown
-                                    string value = controllerContext.HttpContext.Request.Form[buttonName];
-                                    if (!String.IsNullOrEmpty(value))
+                                    if (form.TryGetValue(buttonName, out var value) && !String.IsNullOrEmpty(value))
                                         return true;
                                 }
                             }
@@ -62,17 +74,16 @@ namespace Nop.Web.Framework.Controllers
                                 if (_validateNameOnly)
                                 {
                                     //"name" only
-                                    if (controllerContext.HttpContext.Request.Form.AllKeys.Any(x => x.StartsWith(buttonName, StringComparison.InvariantCultureIgnoreCase)))
+                                    if (form.Keys.Any(x => x.StartsWith(buttonName, StringComparison.InvariantCultureIgnoreCase)))
                                         return true;
                                 }
                                 else
                                 {
                                     //validate "value"
-                                    foreach (var formValue in controllerContext.HttpContext.Request.Form.AllKeys)
-                                        if (formValue.StartsWith(buttonName, StringComparison.InvariantCultureIgnoreCase))
-                                        { 
-                                            var value = controllerContext.HttpContext.Request.Form[formValue];
-                                            if (!String.IsNullOrEmpty(value))
+                                    foreach (var formKey in form.Keys)
+                                        if (formKey.StartsWith(buttonName, StringComparison.InvariantCultureIgnoreCase))
+                                        {
+                                            if (form.TryGetValue(formKey, out var value) && !String.IsNullOrEmpty(value))
                                                 return true;
                                         }
                                 }

@@ -1,10 +1,12 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Nop.Core;
 using System.Collections.Generic;
 using Rhino.Mocks.Constraints;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Tests
 {
@@ -36,7 +38,7 @@ namespace Nop.Tests
 
         public static T ShouldEqual<T>(this T actual, object expected)
         {
-            Assert.AreEqual(expected, actual);
+            ClassicAssert.AreEqual(expected, actual);
             return actual;
         }
 
@@ -49,7 +51,7 @@ namespace Nop.Tests
         ///<exception cref="AssertionException"></exception>
         public static void ShouldEqual(this object actual, object expected, string message)
         {
-            Assert.AreEqual(expected, actual);
+            ClassicAssert.AreEqual(expected, actual);
         }
 
         public static Exception ShouldBeThrownBy(this Type exceptionType, TestDelegate testDelegate)
@@ -69,12 +71,12 @@ namespace Nop.Tests
 
         public static void ShouldBeTheSameAs(this object actual, object expected)
         {
-            Assert.AreSame(expected, actual);
+            ClassicAssert.AreSame(expected, actual);
         }
 
         public static void ShouldBeNotBeTheSameAs(this object actual, object expected)
         {
-            Assert.AreNotSame(expected, actual);
+            ClassicAssert.AreNotSame(expected, actual);
         }
 
         public static T CastTo<T>(this object source)
@@ -144,7 +146,7 @@ namespace Nop.Tests
                 if (filterByEnteties.Any(f => f == propertyInfo.Name))
                     continue;
                
-                Assert.AreEqual(values[propertyInfo.Name], propertyInfo.GetValue(expected), string.Format("The property \"{0}.{1}\" of these objects is not equal", typeof(T).Name, propertyInfo.Name));
+                ClassicAssert.AreEqual(values[propertyInfo.Name], propertyInfo.GetValue(expected), string.Format("The property \"{0}.{1}\" of these objects is not equal", typeof(T).Name, propertyInfo.Name));
             }
 
             return actual;

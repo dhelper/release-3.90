@@ -1,8 +1,10 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Threading;
 using Nop.Tests;
 using Nop.Web.Framework.Validators;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Public.Validators
 {

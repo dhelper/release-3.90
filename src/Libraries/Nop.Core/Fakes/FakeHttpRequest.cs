@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Specialized;
 using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Core.Fakes
 {

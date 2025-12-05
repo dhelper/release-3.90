@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using ImageResizer;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain.Catalog;
@@ -253,7 +254,7 @@ namespace Nop.Services.Media
         }
 
         /// <summary>
-        /// Get picture (thumb) URL 
+        /// Get picture (thumb) URL
         /// </summary>
         /// <param name="thumbFileName">Filename</param>
         /// <param name="storeLocation">Store location URL; null to use determine the current store location automatically</param>
@@ -401,18 +402,26 @@ namespace Nop.Services.Media
                 var thumbFilePath = GetThumbLocalPath(thumbFileName);
                 if (!GeneratedThumbExists(thumbFilePath, thumbFileName))
                 {
-                    using (var b = new Bitmap(filePath))
+using (var b = new Bitmap(filePath))
                     {
-                        using (var destStream = new MemoryStream())
+using (var destStream = new MemoryStream())
                         {
                             var newSize = CalculateDimensions(b.Size, targetSize);
-                            ImageBuilder.Current.Build(b, destStream, new ResizeSettings
+using (var newImage = new Bitmap(newSize.Width, newSize.Height))
                             {
-                                Width = newSize.Width,
-                                Height = newSize.Height,
-                                Scale = ScaleMode.Both,
-                                Quality = _mediaSettings.DefaultImageQuality
-                            });
+using (var graphics = Graphics.FromImage(newImage))
+                                {
+                                    graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                                    graphics.SmoothingMode = SmoothingMode.HighQuality;
+                                    graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                                    graphics.CompositingQuality = CompositingQuality.HighQuality;
+                                    graphics.DrawImage(b, 0, 0, newSize.Width, newSize.Height);
+                                }
+                                var codec = ImageCodecInfo.GetImageEncoders().FirstOrDefault(c => c.FormatID == ImageFormat.Jpeg.Guid);
+                                var encoderParams = new EncoderParameters(1);
+                                encoderParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)_mediaSettings.DefaultImageQuality);
+                                newImage.Save(destStream, codec, encoderParams);
+                            }
                             var destBinary = destStream.ToArray();
                             SaveThumb(thumbFilePath, thumbFileName, "", destBinary);
                         }
@@ -486,7 +495,7 @@ namespace Nop.Services.Media
             }
 
             var seoFileName = picture.SeoFilename; // = GetPictureSeName(picture.SeoFilename); //just for sure
-            
+
             string lastPart = GetFileExtensionFromMimeType(picture.MimeType);
             string thumbFileName;
             if (targetSize == 0)
@@ -508,7 +517,7 @@ namespace Nop.Services.Media
             using (var mutex = new Mutex(false, thumbFileName))
             {
                 if(!GeneratedThumbExists(thumbFilePath, thumbFileName))
-                { 
+                {
                     mutex.WaitOne();
 
                     //check, if the file was created, while we were waiting for the release of the mutex.
@@ -539,16 +548,24 @@ namespace Nop.Services.Media
                                     return url;
                                 }
 
-                                using (var destStream = new MemoryStream())
+using (var destStream = new MemoryStream())
                                 {
                                     var newSize = CalculateDimensions(b.Size, targetSize);
-                                    ImageBuilder.Current.Build(b, destStream, new ResizeSettings
+using (var newImage = new Bitmap(newSize.Width, newSize.Height))
                                     {
-                                        Width = newSize.Width,
-                                        Height = newSize.Height,
-                                        Scale = ScaleMode.Both,
-                                        Quality = _mediaSettings.DefaultImageQuality
-                                    });
+using (var graphics = Graphics.FromImage(newImage))
+                                        {
+                                            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                                            graphics.SmoothingMode = SmoothingMode.HighQuality;
+                                            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                                            graphics.CompositingQuality = CompositingQuality.HighQuality;
+                                            graphics.DrawImage(b, 0, 0, newSize.Width, newSize.Height);
+                                        }
+                                        var codec = ImageCodecInfo.GetImageEncoders().FirstOrDefault(c => c.FormatID == ImageFormat.Jpeg.Guid);
+                                        var encoderParams = new EncoderParameters(1);
+                                        encoderParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)_mediaSettings.DefaultImageQuality);
+                                        newImage.Save(destStream, codec, encoderParams);
+                                    }
                                     pictureBinaryResized = destStream.ToArray();
                                     b.Dispose();
                                 }
@@ -562,10 +579,10 @@ namespace Nop.Services.Media
 
                         SaveThumb(thumbFilePath, thumbFileName, picture.MimeType, pictureBinaryResized);
                     }
-                    
+
                     mutex.ReleaseMutex();
                 }
-                
+
             }
             url = GetThumbUrl(thumbFileName, storeLocation);
             return url;
@@ -641,7 +658,7 @@ namespace Nop.Services.Media
             var pics = new PagedList<Picture>(query, pageIndex, pageSize);
             return pics;
         }
-        
+
         /// <summary>
         /// Gets pictures by product identifier
         /// </summary>
@@ -796,15 +813,44 @@ namespace Nop.Services.Media
         /// <returns>Picture binary or throws an exception</returns>
         public virtual byte[] ValidatePicture(byte[] pictureBinary, string mimeType)
         {
-            using (var destStream = new MemoryStream())
+using (var sourceStream = new MemoryStream(pictureBinary))
             {
-                ImageBuilder.Current.Build(pictureBinary, destStream, new ResizeSettings
+using (var sourceImage = new Bitmap(sourceStream))
                 {
-                    MaxWidth = _mediaSettings.MaximumImageSize,
-                    MaxHeight = _mediaSettings.MaximumImageSize,
-                    Quality = _mediaSettings.DefaultImageQuality
-                });
-                return destStream.ToArray();
+                    var maxSize = _mediaSettings.MaximumImageSize;
+                    if (sourceImage.Width <= maxSize && sourceImage.Height <= maxSize)
+                    {
+using (var destStream = new MemoryStream())
+                        {
+                            var codec = ImageCodecInfo.GetImageEncoders().FirstOrDefault(c => c.FormatID == ImageFormat.Jpeg.Guid);
+                            var encoderParams = new EncoderParameters(1);
+                            encoderParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)_mediaSettings.DefaultImageQuality);
+                            sourceImage.Save(destStream, codec, encoderParams);
+                            return destStream.ToArray();
+                        }
+                    }
+
+                    var newSize = CalculateDimensions(sourceImage.Size, maxSize);
+using (var destStream = new MemoryStream())
+                    {
+using (var newImage = new Bitmap(newSize.Width, newSize.Height))
+                        {
+using (var graphics = Graphics.FromImage(newImage))
+                            {
+                                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                                graphics.SmoothingMode = SmoothingMode.HighQuality;
+                                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                                graphics.CompositingQuality = CompositingQuality.HighQuality;
+                                graphics.DrawImage(sourceImage, 0, 0, newSize.Width, newSize.Height);
+                            }
+                            var codec = ImageCodecInfo.GetImageEncoders().FirstOrDefault(c => c.FormatID == ImageFormat.Jpeg.Guid);
+                            var encoderParams = new EncoderParameters(1);
+                            encoderParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)_mediaSettings.DefaultImageQuality);
+                            newImage.Save(destStream, codec, encoderParams);
+                        }
+                        return destStream.ToArray();
+                    }
+                }
             }
         }
 

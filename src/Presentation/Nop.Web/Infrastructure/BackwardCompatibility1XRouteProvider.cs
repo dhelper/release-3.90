@@ -1,8 +1,10 @@
-﻿using System.Web.Mvc;
-using System.Web.Routing;
 using Nop.Core.Configuration;
 using Nop.Core.Infrastructure;
 using Nop.Web.Framework.Mvc.Routes;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Routing;
+
 
 namespace Nop.Web.Infrastructure
 {

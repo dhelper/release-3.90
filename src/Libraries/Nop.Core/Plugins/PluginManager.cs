@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Diagnostics;
@@ -6,15 +6,15 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
-using System.Web;
-using System.Web.Compilation;
+using Microsoft.AspNetCore.Hosting;
 using Nop.Core.ComponentModel;
 using Nop.Core.Plugins;
 
-//Contributor: Umbraco (http://www.umbraco.com). Thanks a lot! 
+//Contributor: Umbraco (http://www.umbraco.com). Thanks a lot!
 //SEE THIS POST for full details of what this does - http://shazwazza.com/post/Developing-a-plugin-framework-in-ASPNET-with-medium-trust.aspx
 
-[assembly: PreApplicationStartMethod(typeof(PluginManager), "Initialize")]
+// Note: PreApplicationStartMethod attribute is not available in ASP.NET Core
+// The Initialize() method must be called explicitly during application startup (e.g., in Program.cs)
 namespace Nop.Core.Plugins
 {
     /// <summary>
@@ -143,7 +143,7 @@ namespace Nop.Core.Plugins
                                 .Where(x => !x.Name.Equals(mainPluginFile.Name, StringComparison.InvariantCultureIgnoreCase))
                                 .Where(x => !IsAlreadyLoaded(x)))
                                     PerformFileDeploy(plugin);
-                            
+
                             //init plugin type (only one plugin per assembly is allowed)
                             foreach (var t in pluginDescriptor.ReferencedAssembly.GetTypes())
                                 if (typeof(IPlugin).IsAssignableFrom(t))
@@ -336,29 +336,18 @@ namespace Nop.Core.Plugins
 
             FileInfo shadowCopiedPlug;
 
-            if (CommonHelper.GetTrustLevel() != AspNetHostingPermissionLevel.Unrestricted)
-            {
-                //all plugins will need to be copied to ~/Plugins/bin/
-                //this is absolutely required because all of this relies on probingPaths being set statically in the web.config
-                
-                //were running in med trust, so copy to custom bin folder
-                var shadowCopyPlugFolder = Directory.CreateDirectory(_shadowCopyFolder.FullName);
-                shadowCopiedPlug = InitializeMediumTrust(plug, shadowCopyPlugFolder);
-            }
-            else
-            {
-                var directory = AppDomain.CurrentDomain.DynamicDirectory;
-                Debug.WriteLine(plug.FullName + " to " + directory);
-                //were running in full trust so copy to standard dynamic folder
-                shadowCopiedPlug = InitializeFullTrust(plug, new DirectoryInfo(directory));
-            }
+            //In ASP.NET Core, all applications run with full trust
+            //Copy plugins to the shadow copy folder
+            var shadowCopyPlugFolder = Directory.CreateDirectory(_shadowCopyFolder.FullName);
+            shadowCopiedPlug = InitializeMediumTrust(plug, shadowCopyPlugFolder);
 
             //we can now register the plugin definition
             var shadowCopiedAssembly = Assembly.Load(AssemblyName.GetAssemblyName(shadowCopiedPlug.FullName));
 
             //add the reference to the build manager
             Debug.WriteLine("Adding to BuildManager: '{0}'", shadowCopiedAssembly.FullName);
-            BuildManager.AddReferencedAssembly(shadowCopiedAssembly);
+            // BuildManager.AddReferencedAssembly is not available in ASP.NET Core
+            // Assembly references are managed differently in .NET Core
 
             return shadowCopiedAssembly;
         }
@@ -457,7 +446,7 @@ namespace Nop.Core.Plugins
 
             return shadowCopiedPlug;
         }
-        
+
         /// <summary>
         /// Determines if the folder is a bin plugin folder for a package
         /// </summary>
@@ -476,7 +465,7 @@ namespace Nop.Core.Plugins
         /// </summary>
         /// <returns></returns>
         private static string GetInstalledPluginsFilePath()
-        { 
+        {
             return CommonHelper.MapPath(InstalledPluginsFilePath);
         }
 

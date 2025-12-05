@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Nop.Core;
 using Nop.Core.Domain.Catalog;
@@ -15,6 +15,8 @@ using Nop.Services.Tax;
 using Nop.Tests;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Services.Tests.Tax
 {

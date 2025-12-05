@@ -5,11 +5,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Web;
-using System.Web.Mvc;
-using System.Web.Routing;
 using Nop.Core;
 using Nop.Core.Infrastructure;
 using Nop.Services.Localization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Routing;
+
 
 namespace Nop.Web.Framework.UI.Paging
 {
@@ -41,11 +43,11 @@ namespace Nop.Web.Framework.UI.Paging
             this.booleanParameterNames = new List<string>();
 		}
 
-		protected ViewContext ViewContext 
+		protected ViewContext ViewContext
 		{
 			get { return viewContext; }
 		}
-        
+
         public Pager QueryParam(string value)
 		{
             this.pageQueryName = value;
@@ -115,7 +117,7 @@ namespace Nop.Web.Framework.UI.Paging
         }
 		public virtual string ToHtmlString()
 		{
-            if (model.TotalItems == 0) 
+            if (model.TotalItems == 0)
 				return null;
             var localizationService = EngineContext.Current.Resolve<ILocalizationService>();
 
@@ -230,21 +232,21 @@ namespace Nop.Web.Framework.UI.Paging
                 liBuilder.AddCssClass(cssClass);
 
 			var aBuilder = new TagBuilder("a");
-            aBuilder.SetInnerText(text);
+            aBuilder.InnerHtml.Append(text);
             aBuilder.MergeAttribute("href", urlBuilder(pageNumber));
 
-            liBuilder.InnerHtml += aBuilder;
+            liBuilder.InnerHtml.AppendHtml(aBuilder);
 
-            return liBuilder.ToString(TagRenderMode.Normal);
+            return liBuilder.ToString();
 		}
         protected virtual string CreateDefaultUrl(int pageNumber)
 		{
 			var routeValues = new RouteValueDictionary();
 
             var parametersWithEmptyValues = new List<string>();
-			foreach (var key in viewContext.RequestContext.HttpContext.Request.QueryString.AllKeys.Where(key => key != null))
+			foreach (var key in viewContext.HttpContext.Request.Query.Keys.Where(key => key != null))
 			{
-                var value = viewContext.RequestContext.HttpContext.Request.QueryString[key];
+                var value = viewContext.HttpContext.Request.Query[key].ToString();
                 if (renderEmptyParameters && String.IsNullOrEmpty(value))
 			    {
                     //we store query string parameters with empty values separately
@@ -279,7 +281,8 @@ namespace Nop.Web.Framework.UI.Paging
                 }
             }
 
-			var url = UrlHelper.GenerateUrl(null, null, null, routeValues, RouteTable.Routes, viewContext.RequestContext, true);
+			var urlHelper = new Microsoft.AspNetCore.Mvc.Routing.UrlHelper(viewContext);
+            var url = urlHelper.RouteUrl(routeValues);
             if (renderEmptyParameters && parametersWithEmptyValues.Any())
             {
                 //we add such parameters manually because UrlHelper.GenerateUrl() ignores them

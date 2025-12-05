@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Web;
-using System.Web.Mvc;
 using Nop.Core;
 using Nop.Core.Domain;
 using Nop.Core.Domain.Catalog;
@@ -34,6 +33,12 @@ using Nop.Web.Framework.Security;
 using Nop.Web.Framework.Security.Captcha;
 using Nop.Web.Framework.Security.Honeypot;
 using Nop.Web.Models.Customer;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Http;
+
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 
 namespace Nop.Web.Controllers
 {
@@ -305,7 +310,7 @@ namespace Nop.Web.Controllers
                         //sign in new customer
                         _authenticationService.SignIn(customer, model.RememberMe);
 
-                        //raise event       
+                        //raise event
                         _eventPublisher.Publish(new CustomerLoggedinEvent(customer));
 
                         //activity log
@@ -375,11 +380,11 @@ namespace Nop.Web.Controllers
 
             //activity log
             _customerActivityService.InsertActivity("PublicStore.Logout", _localizationService.GetResource("ActivityLog.PublicStore.Logout"));
-            
-            //standard logout 
+
+            //standard logout
             _authenticationService.SignOut();
 
-            //raise logged out event       
+            //raise logged out event
             _eventPublisher.Publish(new CustomerLoggedOutEvent(_workContext.CurrentCustomer));
 
             //EU Cookie
@@ -571,10 +576,10 @@ namespace Nop.Web.Controllers
 
             if (_workContext.CurrentCustomer.IsRegistered())
             {
-                //Already registered customer. 
+                //Already registered customer.
                 _authenticationService.SignOut();
 
-                //raise logged out event       
+                //raise logged out event
                 _eventPublisher.Publish(new CustomerLoggedOutEvent(_workContext.CurrentCustomer));
 
                 //Save a new record
@@ -750,7 +755,7 @@ namespace Nop.Web.Controllers
                         _workflowMessageService.SendCustomerRegisteredNotificationMessage(customer,
                             _localizationSettings.DefaultAdminLanguageId);
 
-                    //raise event       
+                    //raise event
                     _eventPublisher.Publish(new CustomerRegisteredEvent(customer));
 
                     switch (_customerSettings.UserRegistrationType)
@@ -884,7 +889,33 @@ namespace Nop.Web.Controllers
 
         #region My account / Info
 
-        [ChildActionOnly]
+        /* Added by CTA: This attribute is not available anymore. An alternative is using ViewComponents:
+Sample:
+
+public class SampleViewComponent : ViewComponent
+    {
+        private readonly InjectedService _injectedService;
+
+        public SampleViewComponent (InjectedService injectedService)
+        {
+            _injectedService = injectedService;
+        }
+
+
+       public IViewComponentResult Invoke(int parameter)
+        {
+            var object = _injectedService.SampleFunction(parameter);
+        // No name is specified, returns the view SampleView (same name as component)
+            return View(object);
+        }
+    }
+
+Then use this to call the view component from any view:
+
+    @await Component.InvokeAsync("SampleView", new { parameter = ""})
+
+https://docs.microsoft.com/en-us/aspnet/core/mvc/views/view-components?view=aspnetcore-3.1 */
+[ChildActionOnly]
         public virtual ActionResult CustomerNavigation(int selectedTabId = 0)
         {
             var model = _customerModelFactory.PrepareCustomerNavigationModel(selectedTabId);
@@ -895,7 +926,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult Info()
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var model = new CustomerInfoModel();
             model = _customerModelFactory.PrepareCustomerInfoModel(model, _workContext.CurrentCustomer, false);
@@ -909,7 +940,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult Info(CustomerInfoModel model, FormCollection form)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var customer = _workContext.CurrentCustomer;
 
@@ -925,7 +956,7 @@ namespace Nop.Web.Controllers
             {
                 if (ModelState.IsValid)
                 {
-                    //username 
+                    //username
                     if (_customerSettings.UsernamesEnabled && this._customerSettings.AllowUsersToChangeUsernames)
                     {
                         if (
@@ -1085,7 +1116,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult RemoveExternalAssociation(int id)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             //ensure it's our record
             var ear = _openAuthenticationService.GetExternalIdentifiersFor(_workContext.CurrentCustomer)
@@ -1169,7 +1200,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult Addresses()
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var model = _customerModelFactory.PrepareCustomerAddressListModel();
             return View(model);
@@ -1181,7 +1212,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult AddressDelete(int addressId)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var customer = _workContext.CurrentCustomer;
 
@@ -1206,7 +1237,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult AddressAdd()
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var model = new CustomerAddressEditModel();
             _addressModelFactory.PrepareAddressModel(model.Address,
@@ -1224,7 +1255,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult AddressAdd(CustomerAddressEditModel model, FormCollection form)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var customer = _workContext.CurrentCustomer;
 
@@ -1253,7 +1284,7 @@ namespace Nop.Web.Controllers
             }
 
             //If we got this far, something failed, redisplay form
-            _addressModelFactory.PrepareAddressModel(model.Address, 
+            _addressModelFactory.PrepareAddressModel(model.Address,
                 address: null,
                 excludeProperties: true,
                 addressSettings:_addressSettings,
@@ -1267,7 +1298,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult AddressEdit(int addressId)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var customer = _workContext.CurrentCustomer;
             //find address (ensure that it belongs to the current customer)
@@ -1292,7 +1323,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult AddressEdit(CustomerAddressEditModel model, int addressId, FormCollection form)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var customer = _workContext.CurrentCustomer;
             //find address (ensure that it belongs to the current customer)
@@ -1336,7 +1367,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult DownloadableProducts()
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             if (_customerSettings.HideDownloadableProductsTab)
                 return RedirectToRoute("CustomerInfo");
@@ -1367,11 +1398,11 @@ namespace Nop.Web.Controllers
         public virtual ActionResult ChangePassword()
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var model = _customerModelFactory.PrepareChangePasswordModel();
 
-            //display the cause of the change password 
+            //display the cause of the change password
             if (_workContext.CurrentCustomer.PasswordIsExpired())
                 ModelState.AddModelError(string.Empty, _localizationService.GetResource("Account.ChangePassword.PasswordIsExpired"));
 
@@ -1383,7 +1414,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult ChangePassword(ChangePasswordModel model)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             var customer = _workContext.CurrentCustomer;
 
@@ -1397,7 +1428,7 @@ namespace Nop.Web.Controllers
                     model.Result = _localizationService.GetResource("Account.ChangePassword.Success");
                     return View(model);
                 }
-                
+
                 //errors
                 foreach (var error in changePasswordResult.Errors)
                     ModelState.AddModelError("", error);
@@ -1416,7 +1447,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult Avatar()
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             if (!_customerSettings.AllowCustomersToUploadAvatars)
                 return RedirectToRoute("CustomerInfo");
@@ -1432,13 +1463,13 @@ namespace Nop.Web.Controllers
         public virtual ActionResult UploadAvatar(CustomerAvatarModel model, HttpPostedFileBase uploadedFile)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             if (!_customerSettings.AllowCustomersToUploadAvatars)
                 return RedirectToRoute("CustomerInfo");
 
             var customer = _workContext.CurrentCustomer;
-            
+
             if (ModelState.IsValid)
             {
                 try
@@ -1487,7 +1518,7 @@ namespace Nop.Web.Controllers
         public virtual ActionResult RemoveAvatar(CustomerAvatarModel model, HttpPostedFileBase uploadedFile)
         {
             if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            return new UnauthorizedResult();
 
             if (!_customerSettings.AllowCustomersToUploadAvatars)
                 return RedirectToRoute("CustomerInfo");

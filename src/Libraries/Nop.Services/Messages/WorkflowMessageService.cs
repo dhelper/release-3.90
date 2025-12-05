@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web;
 using Nop.Core;
 using Nop.Core.Domain.Blogs;
 using Nop.Core.Domain.Catalog;
@@ -17,6 +16,10 @@ using Nop.Services.Customers;
 using Nop.Services.Events;
 using Nop.Services.Localization;
 using Nop.Services.Stores;
+using Microsoft.AspNetCore.Http;
+
+using System.Text.Encodings.Web;
+
 
 namespace Nop.Services.Messages
 {
@@ -35,7 +38,7 @@ namespace Nop.Services.Messages
         private readonly CommonSettings _commonSettings;
         private readonly EmailAccountSettings _emailAccountSettings;
         private readonly IEventPublisher _eventPublisher;
-        private readonly HttpContextBase _httpContext;
+        private readonly HttpContext _httpContext;
 
         #endregion
 
@@ -52,7 +55,7 @@ namespace Nop.Services.Messages
             CommonSettings commonSettings,
             EmailAccountSettings emailAccountSettings,
             IEventPublisher eventPublisher,
-            HttpContextBase httpContext)
+            HttpContext httpContext)
         {
             this._messageTemplateService = messageTemplateService;
             this._queuedEmailService = queuedEmailService;
@@ -1729,7 +1732,7 @@ namespace Nop.Services.Messages
                 fromEmail = emailAccount.Email;
                 fromName = emailAccount.DisplayName;
                 body = string.Format("<strong>From</strong>: {0} - {1}<br /><br />{2}",
-                    _httpContext.Server.HtmlEncode(senderName), _httpContext.Server.HtmlEncode(senderEmail), body);
+                    HtmlEncoder.Default.Encode(senderName), HtmlEncoder.Default.Encode(senderEmail), body);
             }
             else
             {
@@ -1792,7 +1795,7 @@ namespace Nop.Services.Messages
                 fromEmail = emailAccount.Email;
                 fromName = emailAccount.DisplayName;
                 body = string.Format("<strong>From</strong>: {0} - {1}<br /><br />{2}",
-                    _httpContext.Server.HtmlEncode(senderName), _httpContext.Server.HtmlEncode(senderEmail), body);
+                    HtmlEncoder.Default.Encode(senderName), HtmlEncoder.Default.Encode(senderEmail), body);
             }
             else
             {

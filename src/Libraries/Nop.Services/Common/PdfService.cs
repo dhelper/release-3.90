@@ -1,4 +1,4 @@
-﻿// RTL Support provided by Credo inc (www.credo.co.il  ||   info@credo.co.il)
+// RTL Support provided by Credo inc (www.credo.co.il  ||   info@credo.co.il)
 
 using System;
 using System.Collections.Generic;
@@ -63,23 +63,23 @@ namespace Nop.Services.Common
 
         #region Ctor
 
-        public PdfService(ILocalizationService localizationService, 
+        public PdfService(ILocalizationService localizationService,
             ILanguageService languageService,
             IWorkContext workContext,
             IOrderService orderService,
             IPaymentService paymentService,
             IDateTimeHelper dateTimeHelper,
             IPriceFormatter priceFormatter,
-            ICurrencyService currencyService, 
+            ICurrencyService currencyService,
             IMeasureService measureService,
             IPictureService pictureService,
-            IProductService productService, 
+            IProductService productService,
             IProductAttributeParser productAttributeParser,
             IStoreService storeService,
             IStoreContext storeContext,
             ISettingService settingContext,
             IAddressAttributeFormatter addressAttributeFormatter,
-            CatalogSettings catalogSettings, 
+            CatalogSettings catalogSettings,
             CurrencySettings currencySettings,
             MeasureSettings measureSettings,
             PdfSettings pdfSettings,
@@ -162,7 +162,7 @@ namespace Nop.Services.Common
             //if we need the element to be opposite, like logo etc`.
             if (!isOpposite)
                 return lang.Rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT;
-            
+
             return lang.Rtl ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT;
         }
 
@@ -212,7 +212,7 @@ namespace Nop.Services.Common
 
             if (_pdfSettings.LetterPageSizeEnabled)
             {
-                pageSize = PageSize.LETTER;
+                pageSize = PageSize.Letter;
             }
 
 
@@ -223,7 +223,7 @@ namespace Nop.Services.Common
             //fonts
             var titleFont = GetFont();
             titleFont.SetStyle(Font.BOLD);
-            titleFont.Color = BaseColor.BLACK;
+            titleFont.Color = BaseColor.Black;
             var font = GetFont();
             var attributesFont = GetFont();
             attributesFont.SetStyle(Font.ITALIC);
@@ -278,7 +278,7 @@ namespace Nop.Services.Common
                         headerTable.SetWidths(new[] { 0.8f, 0.2f });
                 headerTable.WidthPercentage = 100f;
 
-                //logo               
+                //logo
                 if (logoExists)
                 {
                     var logoFilePath = _pictureService.GetThumbLocalPath(logoPicture, 0, false);
@@ -291,7 +291,7 @@ namespace Nop.Services.Common
                     cellLogo.AddElement(logo);
                     headerTable.AddCell(cellLogo);
                 }
-                doc.Add(headerTable); 
+                doc.Add(headerTable);
 
                 #endregion
 
@@ -471,7 +471,7 @@ namespace Nop.Services.Common
 
                 //product name
                 var cellProductItem = new PdfPCell(new Phrase(_localizationService.GetResource("PDFInvoice.ProductName", lang.Id), font));
-                cellProductItem.BackgroundColor = BaseColor.LIGHT_GRAY;
+                cellProductItem.BackgroundColor = BaseColor.LightGray;
                 cellProductItem.HorizontalAlignment = Element.ALIGN_CENTER;
                 productsTable.AddCell(cellProductItem);
 
@@ -479,26 +479,26 @@ namespace Nop.Services.Common
                 if (_catalogSettings.ShowSkuOnProductDetailsPage)
                 {
                     cellProductItem = new PdfPCell(new Phrase(_localizationService.GetResource("PDFInvoice.SKU", lang.Id), font));
-                    cellProductItem.BackgroundColor = BaseColor.LIGHT_GRAY;
+                    cellProductItem.BackgroundColor = BaseColor.LightGray;
                     cellProductItem.HorizontalAlignment = Element.ALIGN_CENTER;
                     productsTable.AddCell(cellProductItem);
                 }
 
                 //price
                 cellProductItem = new PdfPCell(new Phrase(_localizationService.GetResource("PDFInvoice.ProductPrice", lang.Id), font));
-                cellProductItem.BackgroundColor = BaseColor.LIGHT_GRAY;
+                cellProductItem.BackgroundColor = BaseColor.LightGray;
                 cellProductItem.HorizontalAlignment = Element.ALIGN_CENTER;
                 productsTable.AddCell(cellProductItem);
 
                 //qty
                 cellProductItem = new PdfPCell(new Phrase(_localizationService.GetResource("PDFInvoice.ProductQuantity", lang.Id), font));
-                cellProductItem.BackgroundColor = BaseColor.LIGHT_GRAY;
+                cellProductItem.BackgroundColor = BaseColor.LightGray;
                 cellProductItem.HorizontalAlignment = Element.ALIGN_CENTER;
                 productsTable.AddCell(cellProductItem);
 
                 //total
                 cellProductItem = new PdfPCell(new Phrase(_localizationService.GetResource("PDFInvoice.ProductTotal", lang.Id), font));
-                cellProductItem.BackgroundColor = BaseColor.LIGHT_GRAY;
+                cellProductItem.BackgroundColor = BaseColor.LightGray;
                 cellProductItem.HorizontalAlignment = Element.ALIGN_CENTER;
                 productsTable.AddCell(cellProductItem);
 
@@ -513,7 +513,7 @@ namespace Nop.Services.Common
                     var pAttribTable = new PdfPTable(1);
                     pAttribTable.RunDirection = GetDirection(lang);
                     pAttribTable.DefaultCell.Border = Rectangle.NO_BORDER;
-                    
+
                     //product name
                     string name = p.GetLocalized(x => x.Name, lang.Id);
                     pAttribTable.AddCell(new Paragraph(name, font));
@@ -570,7 +570,7 @@ namespace Nop.Services.Common
                     productsTable.AddCell(cellProductItem);
 
                     //total
-                    string subTotal; 
+                    string subTotal;
                     if (order.CustomerTaxDisplayType == TaxDisplayType.IncludingTax)
                     {
                         //including tax
@@ -840,7 +840,7 @@ namespace Nop.Services.Common
                         .OrderByDescending(on => on.CreatedOnUtc)
                         .ToList();
                     if (orderNotes.Any())
-                    { 
+                    {
                         var notesHeader = new PdfPTable(1);
                         notesHeader.RunDirection = GetDirection(lang);
                         notesHeader.WidthPercentage = 100f;
@@ -864,13 +864,13 @@ namespace Nop.Services.Common
 
                         //created on
                         cellOrderNote = new PdfPCell(new Phrase(_localizationService.GetResource("PDFInvoice.OrderNotes.CreatedOn", lang.Id), font));
-                        cellOrderNote.BackgroundColor = BaseColor.LIGHT_GRAY;
+                        cellOrderNote.BackgroundColor = BaseColor.LightGray;
                         cellOrderNote.HorizontalAlignment = Element.ALIGN_CENTER;
                         notesTable.AddCell(cellOrderNote);
 
                         //note
                         cellOrderNote = new PdfPCell(new Phrase(_localizationService.GetResource("PDFInvoice.OrderNotes.Note", lang.Id), font));
-                        cellOrderNote.BackgroundColor = BaseColor.LIGHT_GRAY;
+                        cellOrderNote.BackgroundColor = BaseColor.LightGray;
                         cellOrderNote.HorizontalAlignment = Element.ALIGN_CENTER;
                         notesTable.AddCell(cellOrderNote);
 
@@ -979,7 +979,7 @@ namespace Nop.Services.Common
             }
             doc.Close();
         }
-        
+
         /// <summary>
         /// Print packaging slips to PDF
         /// </summary>
@@ -998,7 +998,7 @@ namespace Nop.Services.Common
 
             if (_pdfSettings.LetterPageSizeEnabled)
             {
-                pageSize = PageSize.LETTER;
+                pageSize = PageSize.Letter;
             }
 
             var doc = new Document(pageSize);
@@ -1008,11 +1008,11 @@ namespace Nop.Services.Common
             //fonts
             var titleFont = GetFont();
             titleFont.SetStyle(Font.BOLD);
-            titleFont.Color = BaseColor.BLACK;
+            titleFont.Color = BaseColor.Black;
             var font = GetFont();
             var attributesFont = GetFont();
             attributesFont.SetStyle(Font.ITALIC);
-            
+
             int shipmentCount = shipments.Count;
             int shipmentNum = 0;
 
@@ -1084,7 +1084,7 @@ namespace Nop.Services.Common
                             addressTable.AddCell(new Paragraph(string.Format("   {0}", order.PickupAddress.ZipPostalCode), font));
                         addressTable.AddCell(new Paragraph(" "));
                     }
-                
+
                 addressTable.AddCell(new Paragraph(" "));
 
                 addressTable.AddCell(new Paragraph(String.Format(_localizationService.GetResource("PDFPackagingSlip.ShippingMethod", lang.Id), order.ShippingMethod), font));
@@ -1105,19 +1105,19 @@ namespace Nop.Services.Common
 
                 //product name
                 var cell = new PdfPCell(new Phrase(_localizationService.GetResource("PDFPackagingSlip.ProductName", lang.Id),font));
-                cell.BackgroundColor = BaseColor.LIGHT_GRAY;
+                cell.BackgroundColor = BaseColor.LightGray;
                 cell.HorizontalAlignment = Element.ALIGN_CENTER;
                 productsTable.AddCell(cell);
 
                 //SKU
                 cell = new PdfPCell(new Phrase(_localizationService.GetResource("PDFPackagingSlip.SKU", lang.Id), font));
-                cell.BackgroundColor = BaseColor.LIGHT_GRAY;
+                cell.BackgroundColor = BaseColor.LightGray;
                 cell.HorizontalAlignment = Element.ALIGN_CENTER;
                 productsTable.AddCell(cell);
 
                 //qty
                 cell = new PdfPCell(new Phrase(_localizationService.GetResource("PDFPackagingSlip.QTY", lang.Id), font));
-                cell.BackgroundColor = BaseColor.LIGHT_GRAY;
+                cell.BackgroundColor = BaseColor.LightGray;
                 cell.HorizontalAlignment = Element.ALIGN_CENTER;
                 productsTable.AddCell(cell);
 
@@ -1198,7 +1198,7 @@ namespace Nop.Services.Common
 
             if (_pdfSettings.LetterPageSizeEnabled)
             {
-                pageSize = PageSize.LETTER;
+                pageSize = PageSize.Letter;
             }
 
             var doc = new Document(pageSize);
@@ -1208,7 +1208,7 @@ namespace Nop.Services.Common
             //fonts
             var titleFont = GetFont();
             titleFont.SetStyle(Font.BOLD);
-            titleFont.Color = BaseColor.BLACK;
+            titleFont.Color = BaseColor.Black;
             var font = GetFont();
 
             int productNumber = 1;

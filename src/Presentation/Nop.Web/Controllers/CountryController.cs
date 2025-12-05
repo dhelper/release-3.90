@@ -1,6 +1,7 @@
-﻿using System.Web.Mvc;
 using Nop.Web.Factories;
 using Nop.Web.Framework;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Web.Controllers
 {

@@ -1,6 +1,9 @@
-﻿using System.Web.Routing;
 using Nop.Web.Infrastructure;
 using NUnit.Framework;
+using Microsoft.AspNetCore.Routing;
+
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Public.Infrastructure
 {

@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Web;
 using Nop.Core.Domain.Catalog;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Services.Catalog
 {
@@ -18,10 +19,10 @@ namespace Nop.Services.Catalog
         private const string COMPARE_PRODUCTS_COOKIE_NAME = "nop.CompareProducts";
 
         #endregion
-        
+
         #region Fields
 
-        private readonly HttpContextBase _httpContext;
+        private readonly HttpContext _httpContext;
         private readonly IProductService _productService;
         private readonly CatalogSettings _catalogSettings;
 
@@ -35,7 +36,7 @@ namespace Nop.Services.Catalog
         /// <param name="httpContext">HTTP context</param>
         /// <param name="productService">Product service</param>
         /// <param name="catalogSettings">Catalog settings</param>
-        public CompareProductsService(HttpContextBase httpContext, IProductService productService,
+        public CompareProductsService(HttpContext httpContext, IProductService productService,
             CatalogSettings catalogSettings)
         {
             this._httpContext = httpContext;
@@ -54,16 +55,15 @@ namespace Nop.Services.Catalog
         protected virtual List<int> GetComparedProductIds()
         {
             var productIds = new List<int>();
-            HttpCookie compareCookie = _httpContext.Request.Cookies.Get(COMPARE_PRODUCTS_COOKIE_NAME);
-            if (compareCookie == null)
+            var compareCookieValue = _httpContext.Request.Cookies[COMPARE_PRODUCTS_COOKIE_NAME];
+            if (string.IsNullOrEmpty(compareCookieValue))
                 return productIds;
-            string[] values = compareCookie.Values.GetValues("CompareProductIds");
+            string[] values = compareCookieValue.Split(',', StringSplitOptions.RemoveEmptyEntries);
             if (values == null)
                 return productIds;
             foreach (string productId in values)
             {
-                int prodId = int.Parse(productId);
-                if (!productIds.Contains(prodId))
+                if (int.TryParse(productId, out int prodId) && !productIds.Contains(prodId))
                     productIds.Add(prodId);
             }
 
@@ -79,12 +79,9 @@ namespace Nop.Services.Catalog
         /// </summary>
         public virtual void ClearCompareProducts()
         {
-            var compareCookie = _httpContext.Request.Cookies.Get(COMPARE_PRODUCTS_COOKIE_NAME);
-            if (compareCookie != null)
+            if (_httpContext.Request.Cookies.ContainsKey(COMPARE_PRODUCTS_COOKIE_NAME))
             {
-                compareCookie.Values.Clear();
-                compareCookie.Expires = DateTime.Now.AddYears(-1);
-                _httpContext.Response.Cookies.Set(compareCookie);
+                _httpContext.Response.Cookies.Delete(COMPARE_PRODUCTS_COOKIE_NAME);
             }
         }
 
@@ -116,14 +113,16 @@ namespace Nop.Services.Catalog
             newProductIds.AddRange(oldProductIds);
             newProductIds.Remove(productId);
 
-            var compareCookie = _httpContext.Request.Cookies.Get(COMPARE_PRODUCTS_COOKIE_NAME);
-            if (compareCookie == null)
+            if (!_httpContext.Request.Cookies.ContainsKey(COMPARE_PRODUCTS_COOKIE_NAME))
                 return;
-            compareCookie.Values.Clear();
-            foreach (int newProductId in newProductIds)
-                compareCookie.Values.Add("CompareProductIds", newProductId.ToString());
-            compareCookie.Expires = DateTime.Now.AddDays(10.0);
-            _httpContext.Response.Cookies.Set(compareCookie);
+
+            var cookieValue = string.Join(",", newProductIds);
+            var cookieOptions = new CookieOptions
+            {
+                Expires = DateTime.Now.AddDays(10.0),
+                HttpOnly = true
+            };
+            _httpContext.Response.Cookies.Append(COMPARE_PRODUCTS_COOKIE_NAME, cookieValue, cookieOptions);
         }
 
         /// <summary>
@@ -139,23 +138,23 @@ namespace Nop.Services.Catalog
                 if (oldProductId != productId)
                     newProductIds.Add(oldProductId);
 
-            var compareCookie = _httpContext.Request.Cookies.Get(COMPARE_PRODUCTS_COOKIE_NAME);
-            if (compareCookie == null)
-            {
-                compareCookie = new HttpCookie(COMPARE_PRODUCTS_COOKIE_NAME);
-                compareCookie.HttpOnly = true;
-            }
-            compareCookie.Values.Clear();
+            var productIdsToStore = new List<int>();
             int i = 1;
             foreach (int newProductId in newProductIds)
             {
-                compareCookie.Values.Add("CompareProductIds", newProductId.ToString());
+                productIdsToStore.Add(newProductId);
                 if (i == _catalogSettings.CompareProductsNumber)
                     break;
                 i++;
             }
-            compareCookie.Expires = DateTime.Now.AddDays(10.0);
-            _httpContext.Response.Cookies.Set(compareCookie);
+
+            var cookieValue = string.Join(",", productIdsToStore);
+            var cookieOptions = new CookieOptions
+            {
+                Expires = DateTime.Now.AddDays(10.0),
+                HttpOnly = true
+            };
+            _httpContext.Response.Cookies.Append(COMPARE_PRODUCTS_COOKIE_NAME, cookieValue, cookieOptions);
         }
 
         #endregion

@@ -1,9 +1,13 @@
-﻿using System.Web.Mvc;
-using System.Web.Routing;
 using Nop.Core.Fakes;
 using Nop.Web.Framework.Controllers;
 using NUnit.Framework;
 using Rhino.Mocks;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Routing;
+
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Framework.Controllers
 {

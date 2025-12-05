@@ -1,8 +1,10 @@
-﻿using FluentValidation.TestHelper;
+using FluentValidation.TestHelper;
 using Nop.Admin.Models.Catalog;
 using Nop.Admin.Validators.Catalog;
 using Nop.Web.MVC.Tests.Public.Validators;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Admin.Validators.Catalog
 {

@@ -1,20 +1,23 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Text;
-using System.Web;
-using System.Web.Mvc;
-using System.Web.Mvc.Html;
-using System.Web.Routing;
-using System.Web.WebPages;
 using Nop.Core;
 using Nop.Core.Infrastructure;
 using Nop.Services.Localization;
 using Nop.Services.Stores;
 using Nop.Web.Framework.Localization;
 using Nop.Web.Framework.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Html;
+using HtmlString = Microsoft.AspNetCore.Html.HtmlString;
+using HttpUtility = System.Web.HttpUtility;
+
 
 namespace Nop.Web.Framework
 {
@@ -22,101 +25,106 @@ namespace Nop.Web.Framework
     {
         #region Admin area extensions
 
-        public static HelperResult LocalizedEditor<T, TLocalizedModelLocal>(this HtmlHelper<T> helper,
+        public static IHtmlContent LocalizedEditor<T, TLocalizedModelLocal>(this HtmlHelper<T> helper,
             string name,
-            Func<int, HelperResult> localizedTemplate,
-            Func<T, HelperResult> standardTemplate,
+            Func<int, IHtmlContent> localizedTemplate,
+            Func<T, IHtmlContent> standardTemplate,
             bool ignoreIfSeveralStores = false)
             where T : ILocalizedModel<TLocalizedModelLocal>
             where TLocalizedModelLocal : ILocalizedModelLocal
         {
-            return new HelperResult(writer =>
+            var localizationSupported = helper.ViewData.Model.Locales.Count > 1;
+            if (ignoreIfSeveralStores)
             {
-                var localizationSupported = helper.ViewData.Model.Locales.Count > 1;
-                if (ignoreIfSeveralStores)
+                var storeService = EngineContext.Current.Resolve<IStoreService>();
+                if (storeService.GetAllStores().Count >= 2)
                 {
-                    var storeService = EngineContext.Current.Resolve<IStoreService>();
-                    if (storeService.GetAllStores().Count >= 2)
-                    {
-                        localizationSupported = false;
-                    }
+                    localizationSupported = false;
                 }
-                if (localizationSupported)
+            }
+            if (localizationSupported)
+            {
+                var tabStrip = new StringBuilder();
+                tabStrip.AppendLine(string.Format("<div id=\"{0}\" class=\"nav-tabs-custom nav-tabs-localized-fields\">", name));
+                tabStrip.AppendLine("<ul class=\"nav nav-tabs\">");
+
+                //default tab
+                tabStrip.AppendLine("<li class=\"active\">");
+                tabStrip.AppendLine(string.Format("<a data-tab-name=\"{0}-{1}-tab\" href=\"#{0}-{1}-tab\" data-toggle=\"tab\">{2}</a>",
+                        name,
+                        "standard",
+                        EngineContext.Current.Resolve<ILocalizationService>().GetResource("Admin.Common.Standard")));
+                tabStrip.AppendLine("</li>");
+
+                var languageService = EngineContext.Current.Resolve<ILanguageService>();
+                foreach (var locale in helper.ViewData.Model.Locales)
                 {
-                    var tabStrip = new StringBuilder();
-                    tabStrip.AppendLine(string.Format("<div id=\"{0}\" class=\"nav-tabs-custom nav-tabs-localized-fields\">", name));
-                    tabStrip.AppendLine("<ul class=\"nav nav-tabs\">");
+                    //languages
+                    var language = languageService.GetLanguageById(locale.LanguageId);
+                    if (language == null)
+                        throw new Exception("Language cannot be loaded");
 
-                    //default tab
-                    tabStrip.AppendLine("<li class=\"active\">");
-                    tabStrip.AppendLine(string.Format("<a data-tab-name=\"{0}-{1}-tab\" href=\"#{0}-{1}-tab\" data-toggle=\"tab\">{2}</a>",
-                            name, 
-                            "standard",
-                            EngineContext.Current.Resolve<ILocalizationService>().GetResource("Admin.Common.Standard")));
-                    tabStrip.AppendLine("</li>");
-
-                    var languageService = EngineContext.Current.Resolve<ILanguageService>();
-                    foreach (var locale in helper.ViewData.Model.Locales)
-                    {
-                        //languages
-                        var language = languageService.GetLanguageById(locale.LanguageId);
-                        if (language == null)
-                            throw new Exception("Language cannot be loaded");
-
-                        tabStrip.AppendLine("<li>");
-                        var urlHelper = new UrlHelper(helper.ViewContext.RequestContext);
-                        var iconUrl = urlHelper.Content("~/Content/images/flags/" + language.FlagImageFileName);
-                        tabStrip.AppendLine(string.Format("<a data-tab-name=\"{0}-{1}-tab\" href=\"#{0}-{1}-tab\" data-toggle=\"tab\"><img alt='' src='{2}'>{3}</a>",
-                                name, 
-                                language.Id,
-                                iconUrl,
-                                HttpUtility.HtmlEncode(language.Name)));
-
-                        tabStrip.AppendLine("</li>");
-                    }
-                    tabStrip.AppendLine("</ul>");
-                    
-                    //default tab
-                    tabStrip.AppendLine("<div class=\"tab-content\">");
-                    tabStrip.AppendLine(string.Format("<div class=\"tab-pane active\" id=\"{0}-{1}-tab\">", name, "standard"));
-                    tabStrip.AppendLine(standardTemplate(helper.ViewData.Model).ToHtmlString());
-                    tabStrip.AppendLine("</div>");
-
-                    for (int i = 0; i < helper.ViewData.Model.Locales.Count; i++)
-                    {
-                        //languages
-                        var language = languageService.GetLanguageById(helper.ViewData.Model.Locales[i].LanguageId);
-
-                        tabStrip.AppendLine(string.Format("<div class=\"tab-pane\" id=\"{0}-{1}-tab\">",
+                    tabStrip.AppendLine("<li>");
+                    var urlHelper = new UrlHelper(helper.ViewContext);
+                    var iconUrl = urlHelper.Content("~/Content/images/flags/" + language.FlagImageFileName);
+                    tabStrip.AppendLine(string.Format("<a data-tab-name=\"{0}-{1}-tab\" href=\"#{0}-{1}-tab\" data-toggle=\"tab\"><img alt='' src='{2}'>{3}</a>",
                             name,
-                            language.Id));
-                        tabStrip.AppendLine(localizedTemplate(i).ToHtmlString());
-                        tabStrip.AppendLine("</div>");
+                            language.Id,
+                            iconUrl,
+                            HttpUtility.HtmlEncode(language.Name)));
+
+                    tabStrip.AppendLine("</li>");
+                }
+                tabStrip.AppendLine("</ul>");
+
+                //default tab
+                tabStrip.AppendLine("<div class=\"tab-content\">");
+                tabStrip.AppendLine(string.Format("<div class=\"tab-pane active\" id=\"{0}-{1}-tab\">", name, "standard"));
+using (var writer = new System.IO.StringWriter())
+                {
+                    standardTemplate(helper.ViewData.Model).WriteTo(writer, System.Text.Encodings.Web.HtmlEncoder.Default);
+                    tabStrip.AppendLine(writer.ToString());
+                }
+                tabStrip.AppendLine("</div>");
+
+                for (int i = 0; i < helper.ViewData.Model.Locales.Count; i++)
+                {
+                    //languages
+                    var language = languageService.GetLanguageById(helper.ViewData.Model.Locales[i].LanguageId);
+
+                    tabStrip.AppendLine(string.Format("<div class=\"tab-pane\" id=\"{0}-{1}-tab\">",
+                        name,
+                        language.Id));
+using (var writer = new System.IO.StringWriter())
+                    {
+                        localizedTemplate(i).WriteTo(writer, System.Text.Encodings.Web.HtmlEncoder.Default);
+                        tabStrip.AppendLine(writer.ToString());
                     }
                     tabStrip.AppendLine("</div>");
-                    tabStrip.AppendLine("</div>");
-                    writer.Write(new MvcHtmlString(tabStrip.ToString()));
                 }
-                else
-                {
-                    standardTemplate(helper.ViewData.Model).WriteTo(writer);
-                }
-            });
+                tabStrip.AppendLine("</div>");
+                tabStrip.AppendLine("</div>");
+                return new HtmlString(tabStrip.ToString());
+            }
+            else
+            {
+                return standardTemplate(helper.ViewData.Model);
+            }
         }
 
-        public static MvcHtmlString DeleteConfirmation<T>(this HtmlHelper<T> helper, string buttonsSelector) where T : BaseNopEntityModel
+        public static HtmlString DeleteConfirmation<T>(this HtmlHelper<T> helper, string buttonsSelector) where T : BaseNopEntityModel
         {
             return DeleteConfirmation(helper, "", buttonsSelector);
         }
 
-        public static MvcHtmlString DeleteConfirmation<T>(this HtmlHelper<T> helper, string actionName,
+        public static HtmlString DeleteConfirmation<T>(this HtmlHelper<T> helper, string actionName,
             string buttonsSelector) where T : BaseNopEntityModel
         {
             if (String.IsNullOrEmpty(actionName))
                 actionName = "Delete";
 
-            var modalId = MvcHtmlString.Create(helper.ViewData.ModelMetadata.ModelType.Name.ToLower() + "-delete-confirmation")
-                .ToHtmlString();
+            var modalId = new HtmlString(helper.ViewData.ModelMetadata.ModelType.Name.ToLower() + "-delete-confirmation")
+                .ToString();
 
             var deleteConfirmationModel = new DeleteConfirmationModel
             {
@@ -137,15 +145,15 @@ namespace Nop.Web.Framework
             window.AppendLine("});");
             window.AppendLine("</script>");
 
-            return MvcHtmlString.Create(window.ToString());
+            return new HtmlString(window.ToString());
         }
 
-        public static MvcHtmlString ActionConfirmation(this HtmlHelper helper, string buttonId, string actionName = "")
+        public static HtmlString ActionConfirmation(this HtmlHelper helper, string buttonId, string actionName = "")
         {
             if (string.IsNullOrEmpty(actionName))
                 actionName = helper.ViewContext.RouteData.GetRequiredString("action");
 
-            var modalId = MvcHtmlString.Create(buttonId + "-action-confirmation").ToHtmlString();
+            var modalId = new HtmlString(buttonId + "-action-confirmation").ToString();
 
             var actionConfirmationModel = new ActionConfirmationModel()
             {
@@ -168,10 +176,10 @@ namespace Nop.Web.Framework
             window.AppendLine("});");
             window.AppendLine("</script>");
 
-            return MvcHtmlString.Create(window.ToString());
+            return new HtmlString(window.ToString());
         }
 
-        public static MvcHtmlString OverrideStoreCheckboxFor<TModel, TValue>(this HtmlHelper<TModel> helper,
+        public static HtmlString OverrideStoreCheckboxFor<TModel, TValue>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, bool>> expression,
             Expression<Func<TModel, TValue>> forInputExpression,
             int activeStoreScopeConfiguration)
@@ -180,7 +188,7 @@ namespace Nop.Web.Framework
             dataInputIds.Add(helper.FieldIdFor(forInputExpression));
             return OverrideStoreCheckboxFor(helper, expression, activeStoreScopeConfiguration, null, dataInputIds.ToArray());
         }
-        public static MvcHtmlString OverrideStoreCheckboxFor<TModel, TValue1, TValue2>(this HtmlHelper<TModel> helper,
+        public static HtmlString OverrideStoreCheckboxFor<TModel, TValue1, TValue2>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, bool>> expression,
             Expression<Func<TModel, TValue1>> forInputExpression1,
             Expression<Func<TModel, TValue2>> forInputExpression2,
@@ -191,7 +199,7 @@ namespace Nop.Web.Framework
             dataInputIds.Add(helper.FieldIdFor(forInputExpression2));
             return OverrideStoreCheckboxFor(helper, expression, activeStoreScopeConfiguration, null, dataInputIds.ToArray());
         }
-        public static MvcHtmlString OverrideStoreCheckboxFor<TModel, TValue1, TValue2, TValue3>(this HtmlHelper<TModel> helper,
+        public static HtmlString OverrideStoreCheckboxFor<TModel, TValue1, TValue2, TValue3>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, bool>> expression,
             Expression<Func<TModel, TValue1>> forInputExpression1,
             Expression<Func<TModel, TValue2>> forInputExpression2,
@@ -204,14 +212,14 @@ namespace Nop.Web.Framework
             dataInputIds.Add(helper.FieldIdFor(forInputExpression3));
             return OverrideStoreCheckboxFor(helper, expression, activeStoreScopeConfiguration, null, dataInputIds.ToArray());
         }
-        public static MvcHtmlString OverrideStoreCheckboxFor<TModel>(this HtmlHelper<TModel> helper,
+        public static HtmlString OverrideStoreCheckboxFor<TModel>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, bool>> expression,
             string parentContainer,
             int activeStoreScopeConfiguration)
         {
             return OverrideStoreCheckboxFor(helper, expression, activeStoreScopeConfiguration, parentContainer);
         }
-        private static MvcHtmlString OverrideStoreCheckboxFor<TModel>(this HtmlHelper<TModel> helper,
+        private static HtmlString OverrideStoreCheckboxFor<TModel>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, bool>> expression,
             int activeStoreScopeConfiguration,
             string parentContainer = null,
@@ -242,20 +250,20 @@ namespace Nop.Web.Framework
                     { "data-for-input-selector", dataInputSelector },
                 }));
             }
-            return MvcHtmlString.Create(result.ToString());
+            return new HtmlString(result.ToString());
         }
-        
+
         /// <summary>
-        /// Render CSS styles of selected index 
+        /// Render CSS styles of selected index
         /// </summary>
         /// <param name="helper">HTML helper</param>
         /// <param name="currentTabName">Current tab name (where appropriate CSS style should be rendred)</param>
         /// <param name="content">Tab content</param>
         /// <param name="isDefaultTab">Indicates that the tab is default</param>
         /// <param name="tabNameToSelect">Tab name to select</param>
-        /// <returns>MvcHtmlString</returns>
-        public static MvcHtmlString RenderBootstrapTabContent(this HtmlHelper helper, string currentTabName,
-            HelperResult content, bool isDefaultTab = false, string tabNameToSelect = "")
+        /// <returns>HtmlString</returns>
+        public static HtmlString RenderBootstrapTabContent(this HtmlHelper helper, string currentTabName,
+            IHtmlContent content, bool isDefaultTab = false, string tabNameToSelect = "")
         {
             if (helper == null)
                 throw new ArgumentNullException("helper");
@@ -266,9 +274,16 @@ namespace Nop.Web.Framework
             if (string.IsNullOrEmpty(tabNameToSelect) && isDefaultTab)
                 tabNameToSelect = currentTabName;
 
+            string contentString;
+using (var writer = new System.IO.StringWriter())
+            {
+                content.WriteTo(writer, System.Text.Encodings.Web.HtmlEncoder.Default);
+                contentString = writer.ToString();
+            }
+
             var tag = new TagBuilder("div")
             {
-                InnerHtml = content.ToHtmlString(),
+                InnerHtml = contentString,
                 Attributes =
                 {
                     new KeyValuePair<string, string>("class", string.Format("tab-pane{0}", tabNameToSelect == currentTabName ? " active" : "")),
@@ -276,11 +291,11 @@ namespace Nop.Web.Framework
                 }
             };
 
-            return MvcHtmlString.Create(tag.ToString(TagRenderMode.Normal));
+            return new HtmlString(tag.ToString(TagRenderMode.Normal));
         }
 
         /// <summary>
-        /// Render CSS styles of selected index 
+        /// Render CSS styles of selected index
         /// </summary>
         /// <param name="helper">HTML helper</param>
         /// <param name="currentTabName">Current tab name (where appropriate CSS style should be rendred)</param>
@@ -288,8 +303,8 @@ namespace Nop.Web.Framework
         /// <param name="isDefaultTab">Indicates that the tab is default</param>
         /// <param name="tabNameToSelect">Tab name to select</param>
         /// <param name="customCssClass">Tab name to select</param>
-        /// <returns>MvcHtmlString</returns>
-        public static MvcHtmlString RenderBootstrapTabHeader(this HtmlHelper helper, string currentTabName,
+        /// <returns>HtmlString</returns>
+        public static HtmlString RenderBootstrapTabHeader(this HtmlHelper helper, string currentTabName,
             LocalizedString title, bool isDefaultTab = false, string tabNameToSelect = "", string customCssClass = "")
         {
             if (helper == null)
@@ -332,7 +347,7 @@ namespace Nop.Web.Framework
                 InnerHtml = a.ToString(TagRenderMode.Normal)
             };
 
-            return MvcHtmlString.Create(li.ToString(TagRenderMode.Normal));
+            return new HtmlString(li.ToString(TagRenderMode.Normal));
         }
 
         /// <summary>
@@ -357,7 +372,7 @@ namespace Nop.Web.Framework
 
         #region Form fields
 
-        public static MvcHtmlString Hint(this HtmlHelper helper, string value)
+        public static HtmlString Hint(this HtmlHelper helper, string value)
         {
             //create tag builder
             var builder = new TagBuilder("div");
@@ -367,10 +382,10 @@ namespace Nop.Web.Framework
             icon.Append("<i class='fa fa-question-circle'></i>");
             builder.InnerHtml = icon.ToString();
             //render tag
-            return MvcHtmlString.Create(builder.ToString());
+            return new HtmlString(builder.ToString());
         }
 
-        public static MvcHtmlString NopLabelFor<TModel, TValue>(this HtmlHelper<TModel> helper,
+        public static HtmlString NopLabelFor<TModel, TValue>(this HtmlHelper<TModel> helper,
                 Expression<Func<TModel, TValue>> expression, bool displayHint = true)
         {
             var result = new StringBuilder();
@@ -399,10 +414,10 @@ namespace Nop.Web.Framework
             laberWrapper.Attributes.Add("class", "label-wrapper");
             laberWrapper.InnerHtml = result.ToString();
 
-            return MvcHtmlString.Create(laberWrapper.ToString());
+            return new HtmlString(laberWrapper.ToString());
         }
 
-        public static MvcHtmlString NopEditorFor<TModel, TValue>(this HtmlHelper<TModel> helper,
+        public static HtmlString NopEditorFor<TModel, TValue>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, TValue>> expression, string postfix = "",
             bool? renderFormControlClass = null, bool required = false)
         {
@@ -421,11 +436,11 @@ namespace Nop.Web.Framework
             else
                 result.Append(helper.EditorFor(expression, new {htmlAttributes, postfix}));
 
-            return MvcHtmlString.Create(result.ToString());
+            return new HtmlString(result.ToString());
         }
 
-        public static MvcHtmlString NopDropDownList<TModel>(this HtmlHelper<TModel> helper, string name,
-            IEnumerable<SelectListItem> itemList, object htmlAttributes = null, 
+        public static HtmlString NopDropDownList<TModel>(this HtmlHelper<TModel> helper, string name,
+            IEnumerable<SelectListItem> itemList, object htmlAttributes = null,
             bool renderFormControlClass = true, bool required = false)
         {
             var result = new StringBuilder();
@@ -441,10 +456,10 @@ namespace Nop.Web.Framework
             else
                 result.Append(helper.DropDownList(name, itemList, attrs));
 
-            return MvcHtmlString.Create(result.ToString());
+            return new HtmlString(result.ToString());
         }
 
-        public static MvcHtmlString NopDropDownListFor<TModel, TValue>(this HtmlHelper<TModel> helper,
+        public static HtmlString NopDropDownListFor<TModel, TValue>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, TValue>> expression, IEnumerable<SelectListItem> itemList,
             object htmlAttributes = null, bool renderFormControlClass = true, bool required = false)
         {
@@ -461,10 +476,10 @@ namespace Nop.Web.Framework
             else
                 result.Append(helper.DropDownListFor(expression, itemList, attrs));
 
-            return MvcHtmlString.Create(result.ToString());
+            return new HtmlString(result.ToString());
         }
 
-        public static MvcHtmlString NopTextAreaFor<TModel, TValue>(this HtmlHelper<TModel> helper,
+        public static HtmlString NopTextAreaFor<TModel, TValue>(this HtmlHelper<TModel> helper,
             Expression<Func<TModel, TValue>> expression, object htmlAttributes = null,
             bool renderFormControlClass = true, int rows = 4, int columns = 20, bool required = false)
         {
@@ -481,26 +496,26 @@ namespace Nop.Web.Framework
             else
                 result.Append(helper.TextAreaFor(expression, rows, columns, attrs));
 
-            return MvcHtmlString.Create(result.ToString());
+            return new HtmlString(result.ToString());
         }
 
 
-        public static MvcHtmlString NopDisplayFor<TModel, TValue>(this HtmlHelper<TModel> helper, Expression<Func<TModel, TValue>> expression)
+        public static HtmlString NopDisplayFor<TModel, TValue>(this HtmlHelper<TModel> helper, Expression<Func<TModel, TValue>> expression)
         {
             var result = new TagBuilder("div");
             result.Attributes.Add("class", "form-text-row");
             result.InnerHtml = helper.DisplayFor(expression).ToString();
 
-            return MvcHtmlString.Create(result.ToString());
+            return new HtmlString(result.ToString());
         }
 
-        public static MvcHtmlString NopDisplay<TModel>(this HtmlHelper<TModel> helper, string expression)
+        public static HtmlString NopDisplay<TModel>(this HtmlHelper<TModel> helper, string expression)
         {
             var result = new TagBuilder("div");
             result.Attributes.Add("class", "form-text-row");
             result.InnerHtml = expression;
 
-            return MvcHtmlString.Create(result.ToString());
+            return new HtmlString(result.ToString());
         }
 
         public static RouteValueDictionary AddFormControlClassToHtmlAttributes(IDictionary<string, object> htmlAttributes)
@@ -520,7 +535,7 @@ namespace Nop.Web.Framework
 
         #region Common extensions
 
-        public static MvcHtmlString RequiredHint(this HtmlHelper helper, string additionalText = null)
+        public static HtmlString RequiredHint(this HtmlHelper helper, string additionalText = null)
         {
             // Create tag builder
             var builder = new TagBuilder("span");
@@ -531,7 +546,7 @@ namespace Nop.Web.Framework
                 innerText += " " + additionalText;
             builder.SetInnerText(innerText);
             // Render tag
-            return MvcHtmlString.Create(builder.ToString());
+            return new HtmlString(builder.ToString());
         }
 
         public static string FieldNameFor<T, TResult>(this HtmlHelper<T> html, Expression<Func<T, TResult>> expression)
@@ -546,7 +561,7 @@ namespace Nop.Web.Framework
         }
 
         /// <summary>
-        /// Creates a days, months, years drop down list using an HTML select control. 
+        /// Creates a days, months, years drop down list using an HTML select control.
         /// The parameters represent the value of the "name" attribute on the select control.
         /// </summary>
         /// <param name="html">HTML helper</param>
@@ -562,7 +577,7 @@ namespace Nop.Web.Framework
         /// <param name="htmlAttributes">HTML attributes</param>
 		/// <param name="wrapTags">Wrap HTML select controls with span tags for styling/layout</param>
         /// <returns></returns>
-        public static MvcHtmlString DatePickerDropDowns(this HtmlHelper html,
+        public static HtmlString DatePickerDropDowns(this HtmlHelper html,
             string dayName, string monthName, string yearName,
             int? beginYear = null, int? endYear = null,
             int? selectedDay = null, int? selectedMonth = null, int? selectedYear = null,
@@ -640,22 +655,22 @@ namespace Nop.Web.Framework
             monthsList.InnerHtml = months.ToString();
             yearsList.InnerHtml = years.ToString();
 
-            if (wrapTags) 
+            if (wrapTags)
             {
                 string wrapDaysList = "<span class=\"days-list select-wrapper\">" + daysList + "</span>";
                 string wrapMonthsList = "<span class=\"months-list select-wrapper\">" + monthsList + "</span>";
                 string wrapYearsList = "<span class=\"years-list select-wrapper\">" + yearsList + "</span>";
 
-                return MvcHtmlString.Create(string.Concat(wrapDaysList, wrapMonthsList, wrapYearsList));
+                return new HtmlString(string.Concat(wrapDaysList, wrapMonthsList, wrapYearsList));
             }
             else
             {
-                return MvcHtmlString.Create(string.Concat(daysList, monthsList, yearsList));
+                return new HtmlString(string.Concat(daysList, monthsList, yearsList));
             }
 
         }
 
-        public static MvcHtmlString Widget(this HtmlHelper helper, string widgetZone, object additionalData = null, string area = null)
+        public static HtmlString Widget(this HtmlHelper helper, string widgetZone, object additionalData = null, string area = null)
         {
             return helper.Action("WidgetsByZone", "Widget", new { widgetZone = widgetZone, additionalData = additionalData, area = area });
         }
@@ -670,14 +685,14 @@ namespace Nop.Web.Framework
         /// <param name="htmlAttributes">HTML attributes</param>
         /// <param name="suffix">Suffix</param>
         /// <returns>Label</returns>
-        public static MvcHtmlString LabelFor<TModel, TValue>(this HtmlHelper<TModel> html, Expression<Func<TModel, TValue>> expression, object htmlAttributes, string suffix)
+        public static HtmlString LabelFor<TModel, TValue>(this HtmlHelper<TModel> html, Expression<Func<TModel, TValue>> expression, object htmlAttributes, string suffix)
         {
             string htmlFieldName = ExpressionHelper.GetExpressionText(expression);
             var metadata = ModelMetadata.FromLambdaExpression(expression, html.ViewData);
             string resolvedLabelText = metadata.DisplayName ?? (metadata.PropertyName ?? htmlFieldName.Split(new[] { '.' }).Last());
             if (string.IsNullOrEmpty(resolvedLabelText))
             {
-                return MvcHtmlString.Empty;
+                return HtmlString.Empty;
             }
             var tag = new TagBuilder("label");
             tag.Attributes.Add("for", TagBuilder.CreateSanitizedId(html.ViewContext.ViewData.TemplateInfo.GetFullHtmlFieldId(htmlFieldName)));
@@ -690,7 +705,7 @@ namespace Nop.Web.Framework
             var dictionary = HtmlHelper.AnonymousObjectToHtmlAttributes(htmlAttributes);
             tag.MergeAttributes(dictionary, true);
 
-            return MvcHtmlString.Create(tag.ToString(TagRenderMode.Normal));
+            return new HtmlString(tag.ToString(TagRenderMode.Normal));
         }
 
         #endregion

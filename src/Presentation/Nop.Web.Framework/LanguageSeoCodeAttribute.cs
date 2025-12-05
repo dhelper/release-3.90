@@ -1,13 +1,15 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Web;
-using System.Web.Mvc;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain.Localization;
 using Nop.Core.Infrastructure;
 using Nop.Services.Localization;
 using Nop.Web.Framework.Localization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+
 
 namespace Nop.Web.Framework
 {
@@ -39,11 +41,10 @@ namespace Nop.Web.Framework
             var localizationSettings = EngineContext.Current.Resolve<LocalizationSettings>();
             if (!localizationSettings.SeoFriendlyUrlsForLanguagesEnabled)
                 return;
-            
-            //ensure that this route is registered and localizable (LocalizedRoute in RouteProvider.cs)
-            if (filterContext.RouteData == null || filterContext.RouteData.Route == null || !(filterContext.RouteData.Route is LocalizedRoute))
-                return;
 
+            //ensure that this route is registered and localizable (LocalizedRoute in RouteProvider.cs)
+            if (filterContext.RouteData == null)
+                return;
 
             //process current URL
             var pageUrl = request.RawUrl;
@@ -53,7 +54,7 @@ namespace Nop.Web.Framework
                 //already localized URL
                 //let's ensure that this language exists
                 var seoCode = pageUrl.GetLanguageSeoCodeFromUrl(applicationPath, true);
-                
+
                 var languageService = EngineContext.Current.Resolve<ILanguageService>();
                 var language = languageService.GetAllLanguages()
                     .FirstOrDefault(l => seoCode.Equals(l.UniqueSeoCode, StringComparison.InvariantCultureIgnoreCase));

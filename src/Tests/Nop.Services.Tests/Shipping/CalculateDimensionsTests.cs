@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Nop.Core;
 using Nop.Core.Caching;
@@ -18,6 +18,8 @@ using Nop.Services.Shipping;
 using Nop.Tests;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Services.Tests.Shipping
 {

@@ -1,14 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Web;
-using System.Web.Mvc;
 using System.Web.Optimization;
 using Nop.Core;
 using Nop.Core.Domain.Seo;
 using Nop.Services.Seo;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Web.Framework.UI
 {
@@ -109,7 +110,7 @@ namespace Nop.Web.Framework.UI
         {
             if (string.IsNullOrEmpty(part))
                 return;
-            
+
             _titleParts.Insert(0, part);
         }
         public virtual string GenerateTitle(bool addDefaultTitle)
@@ -134,7 +135,7 @@ namespace Nop.Web.Framework.UI
                                 result = string.Join(_seoSettings.PageTitleSeparator, specificTitle, _seoSettings.DefaultTitle);
                             }
                             break;
-                            
+
                     }
                 }
                 else
@@ -156,14 +157,14 @@ namespace Nop.Web.Framework.UI
         {
             if (string.IsNullOrEmpty(part))
                 return;
-            
+
             _metaDescriptionParts.Add(part);
         }
         public virtual void AppendMetaDescriptionParts(string part)
         {
             if (string.IsNullOrEmpty(part))
                 return;
-            
+
             _metaDescriptionParts.Insert(0, part);
         }
         public virtual string GenerateMetaDescription()
@@ -178,7 +179,7 @@ namespace Nop.Web.Framework.UI
         {
             if (string.IsNullOrEmpty(part))
                 return;
-            
+
             _metaKeywordParts.Add(part);
         }
         public virtual void AppendMetaKeywordParts(string part)
@@ -194,7 +195,7 @@ namespace Nop.Web.Framework.UI
             var result = !String.IsNullOrEmpty(metaKeyword) ? metaKeyword : _seoSettings.DefaultMetaKeywords;
             return result;
         }
-    
+
 
         public virtual void AddScriptParts(ResourceLocation location, string part, bool excludeFromBundle, bool isAsync)
         {
@@ -226,14 +227,14 @@ namespace Nop.Web.Framework.UI
                 Part = part
             });
         }
-        public virtual string GenerateScripts(UrlHelper urlHelper, ResourceLocation location, bool? bundleFiles = null)
+        public virtual string GenerateScripts(IUrlHelper urlHelper, ResourceLocation location, bool? bundleFiles = null)
         {
             if (!_scriptParts.ContainsKey(location) || _scriptParts[location] == null)
                 return "";
 
             if (!_scriptParts.Any())
                 return "";
-            
+
             if (!bundleFiles.HasValue)
             {
                 //use setting if no value is specified
@@ -323,14 +324,14 @@ namespace Nop.Web.Framework.UI
 
             if (string.IsNullOrEmpty(part))
                 return;
-            
+
             _cssParts[location].Insert(0, new CssReferenceMeta
             {
                 ExcludeFromBundle = excludeFromBundle,
                 Part = part
             });
         }
-        public virtual string GenerateCssFiles(UrlHelper urlHelper, ResourceLocation location, bool? bundleFiles = null)
+        public virtual string GenerateCssFiles(IUrlHelper urlHelper, ResourceLocation location, bool? bundleFiles = null)
         {
             if (!_cssParts.ContainsKey(location) || _cssParts[location] == null)
                 return "";
@@ -416,14 +417,14 @@ namespace Nop.Web.Framework.UI
         {
             if (string.IsNullOrEmpty(part))
                 return;
-                       
+
             _canonicalUrlParts.Add(part);
         }
         public virtual void AppendCanonicalUrlParts(string part)
         {
             if (string.IsNullOrEmpty(part))
                 return;
-                       
+
             _canonicalUrlParts.Insert(0, part);
         }
         public virtual string GenerateCanonicalUrls()
@@ -468,7 +469,7 @@ namespace Nop.Web.Framework.UI
             return result.ToString();
         }
 
-        
+
         public virtual void AddPageCssClassParts(string part)
         {
             if (string.IsNullOrEmpty(part))

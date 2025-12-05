@@ -1,6 +1,8 @@
-﻿using Nop.Services.Localization;
+using Nop.Services.Localization;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Public.Validators
 {

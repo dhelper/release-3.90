@@ -20,7 +20,7 @@ namespace Nop.Services.Media
     public partial class AzurePictureService : PictureService
     {
         #region Fields
-        
+
         private static CloudStorageAccount _storageAccount = null;
         private static CloudBlobClient blobClient = null;
         private static CloudBlobContainer container_thumb = null;
@@ -72,14 +72,14 @@ namespace Nop.Services.Media
             containerPermissions.PublicAccess = BlobContainerPublicAccessType.Blob;
             //container.SetPermissions(containerPermissions);
             container_thumb = blobClient.GetContainerReference(_config.AzureBlobStorageContainerName);
-            container_thumb.CreateIfNotExists();
-            container_thumb.SetPermissions(containerPermissions);
+            container_thumb.CreateIfNotExistsAsync().GetAwaiter().GetResult();
+            container_thumb.SetPermissionsAsync(containerPermissions).GetAwaiter().GetResult();
         }
 
         #endregion
 
         #region Utilities
-        
+
         /// <summary>
         /// Delete picture thumbs
         /// </summary>
@@ -87,12 +87,17 @@ namespace Nop.Services.Media
         protected override void DeletePictureThumbs(Picture picture)
         {
             string filter = string.Format("{0}", picture.Id.ToString("0000000"));
-            var files = container_thumb.ListBlobs(prefix: filter, useFlatBlobListing: false);
-            foreach (var ff in files)
+            BlobContinuationToken continuationToken = null;
+            do
             {
-                CloudBlockBlob blockBlob = (CloudBlockBlob)ff;
-                blockBlob.Delete();
-            }
+                var response = container_thumb.ListBlobsSegmentedAsync(filter, false, BlobListingDetails.None, null, continuationToken, null, null).GetAwaiter().GetResult();
+                continuationToken = response.ContinuationToken;
+                foreach (var ff in response.Results)
+                {
+                    CloudBlockBlob blockBlob = (CloudBlockBlob)ff;
+                    blockBlob.DeleteAsync().GetAwaiter().GetResult();
+                }
+            } while (continuationToken != null);
         }
 
         /// <summary>
@@ -107,7 +112,7 @@ namespace Nop.Services.Media
         }
 
         /// <summary>
-        /// Get picture (thumb) URL 
+        /// Get picture (thumb) URL
         /// </summary>
         /// <param name="thumbFileName">Filename</param>
         /// <param name="storeLocation">Store location URL; null to use determine the current store location automatically</param>
@@ -131,7 +136,7 @@ namespace Nop.Services.Media
             try
             {
                 CloudBlockBlob blockBlob = container_thumb.GetBlockBlobReference(thumbFileName);
-                return blockBlob.Exists();
+                return blockBlob.ExistsAsync().GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
@@ -150,7 +155,7 @@ namespace Nop.Services.Media
         protected override void SaveThumb(string thumbFilePath, string thumbFileName, string mimeType, byte[] binary)
         {
             CloudBlockBlob blockBlob = container_thumb.GetBlockBlobReference(thumbFileName);
-            
+
             //set mime type
             if (!String.IsNullOrEmpty(mimeType))
                 blockBlob.Properties.ContentType = mimeType;
@@ -159,7 +164,7 @@ namespace Nop.Services.Media
             if (!string.IsNullOrEmpty(_mediaSettings.AzureCacheControlHeader))
                 blockBlob.Properties.CacheControl = _mediaSettings.AzureCacheControlHeader;
 
-            blockBlob.UploadFromByteArray(binary, 0, binary.Length);
+            blockBlob.UploadFromByteArrayAsync(binary, 0, binary.Length).GetAwaiter().GetResult();
         }
 
         #endregion

@@ -1,15 +1,18 @@
-﻿using System;
+using System;
 using System.Text;
-using System.Web.Mvc;
-using System.Web.Mvc.Html;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Nop.Core.Domain.Security;
 using Nop.Core.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+
 
 namespace Nop.Web.Framework.Security.Honeypot
 {
     public static class HtmlExtensions
     {
-        public static MvcHtmlString GenerateHoneypotInput(this HtmlHelper helper)
+        public static HtmlString GenerateHoneypotInput(this HtmlHelper helper)
         {
             var sb = new StringBuilder();
 
@@ -17,13 +20,13 @@ namespace Nop.Web.Framework.Security.Honeypot
             sb.Append(Environment.NewLine);
 
             var securitySettings = EngineContext.Current.Resolve<SecuritySettings>();
-            var hpInput = helper.TextBox(securitySettings.HoneypotInputName);
+            IHtmlContent hpInput = helper.TextBox(securitySettings.HoneypotInputName);
             sb.Append(hpInput.ToString());
 
             sb.Append(Environment.NewLine);
             sb.Append("</div>");
 
-            return MvcHtmlString.Create(sb.ToString());
+            return new HtmlString(sb.ToString());
 
             //var hpInput = helper.TextBox(securitySettings.HoneypotInputName, "", new { @class = "hp" });
             //var hpInput = helper.Hidden(securitySettings.HoneypotInputName);

@@ -1,30 +1,34 @@
-﻿using System;
+using System;
 using FluentValidation;
-using FluentValidation.Attributes;
 using Nop.Core.Infrastructure;
 
 namespace Nop.Web.Framework
 {
-    public class NopValidatorFactory : AttributedValidatorFactory
+    public class NopValidatorFactory : IValidatorFactory
     {
-        //private readonly InstanceCache _cache = new InstanceCache();
-        public override IValidator GetValidator(Type type)
+        public IValidator<T> GetValidator<T>()
+        {
+            return GetValidator(typeof(T)) as IValidator<T>;
+        }
+
+        public IValidator GetValidator(Type type)
         {
             if (type != null)
             {
-                var attribute = (ValidatorAttribute)Attribute.GetCustomAttribute(type, typeof(ValidatorAttribute));
-                if ((attribute != null) && (attribute.ValidatorType != null))
+                try
                 {
-                    //validators can depend on some customer specific settings (such as working language)
-                    //that's why we do not cache validators
-                    //var instance = _cache.GetOrCreateInstance(attribute.ValidatorType,
-                    //                           x => EngineContext.Current.ContainerManager.ResolveUnregistered(x));
-                    var instance = EngineContext.Current.ContainerManager.ResolveUnregistered(attribute.ValidatorType);
+                    // Attempt to resolve validator from the container
+                    var validatorType = typeof(IValidator<>).MakeGenericType(type);
+                    var instance = EngineContext.Current.ContainerManager.ResolveUnregistered(validatorType);
                     return instance as IValidator;
+                }
+                catch
+                {
+                    // If validator cannot be resolved, return null
+                    return null;
                 }
             }
             return null;
-
         }
     }
 }

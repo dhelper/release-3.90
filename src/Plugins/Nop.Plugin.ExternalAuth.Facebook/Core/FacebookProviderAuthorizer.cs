@@ -4,14 +4,16 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
-using System.Web;
-using System.Web.Mvc;
 using DotNetOpenAuth.AspNet;
 using DotNetOpenAuth.AspNet.Clients;
 using Newtonsoft.Json.Linq;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Services.Authentication.External;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Plugin.ExternalAuth.Facebook.Core
 {
@@ -22,7 +24,7 @@ namespace Nop.Plugin.ExternalAuth.Facebook.Core
         private readonly IExternalAuthorizer _authorizer;
         private readonly ExternalAuthenticationSettings _externalAuthenticationSettings;
         private readonly FacebookExternalAuthSettings _facebookExternalAuthSettings;
-        private readonly HttpContextBase _httpContext;
+        private readonly HttpContext _httpContext;
         private readonly IWebHelper _webHelper;
         private FacebookClient _facebookApplication;
 
@@ -33,7 +35,7 @@ namespace Nop.Plugin.ExternalAuth.Facebook.Core
         public FacebookProviderAuthorizer(IExternalAuthorizer authorizer,
             ExternalAuthenticationSettings externalAuthenticationSettings,
             FacebookExternalAuthSettings facebookExternalAuthSettings,
-            HttpContextBase httpContext,
+            HttpContext httpContext,
             IWebHelper webHelper)
         {
             this._authorizer = authorizer;
