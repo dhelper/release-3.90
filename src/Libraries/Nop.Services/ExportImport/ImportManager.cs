@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Web;
-using System.Web.WebPages;
+using Microsoft.AspNetCore.StaticFiles;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain.Catalog;
@@ -148,7 +147,11 @@ namespace Nop.Services.ExportImport
 
         protected virtual string GetMimeTypeFromFilePath(string filePath)
         {
-            var mimeType = MimeMapping.GetMimeMapping(filePath);
+            var provider = new FileExtensionContentTypeProvider();
+            if (!provider.TryGetContentType(filePath, out var mimeType))
+            {
+                mimeType = MimeTypes.ApplicationOctetStream;
+            }
 
             //little hack here because MimeMapping does not contain all mappings (e.g. PNG)
             if (mimeType == MimeTypes.ApplicationOctetStream)
@@ -330,7 +333,7 @@ namespace Nop.Services.ExportImport
 
                 //the columns
                 var properties = GetPropertiesByExcelCells<Product>(worksheet);
-                
+
                 var manager = new PropertyManager<Product>(properties);
 
                 var attributProperties = new[]
@@ -343,7 +346,7 @@ namespace Nop.Services.ExportImport
                         {
                             DropDownElements = AttributeControlType.TextBox.ToSelectList(useLocalization: false)
                         },
-                        new PropertyByName<ExportProductAttribute>("AttributeDisplayOrder"), 
+                        new PropertyByName<ExportProductAttribute>("AttributeDisplayOrder"),
                         new PropertyByName<ExportProductAttribute>("ProductAttributeValueId"),
                         new PropertyByName<ExportProductAttribute>("ValueName"),
                         new PropertyByName<ExportProductAttribute>("AttributeValueType")
@@ -371,7 +374,7 @@ namespace Nop.Services.ExportImport
 
                 var tempProperty = manager.GetProperty("Categories");
                 var categoryCellNum = tempProperty.Return(p => p.PropertyOrderPosition, -1);
-                
+
                 tempProperty = manager.GetProperty("SKU");
                 var skuCellNum = tempProperty.Return(p => p.PropertyOrderPosition, -1);
 
@@ -444,10 +447,10 @@ namespace Nop.Services.ExportImport
                     }
 
                     if (categoryCellNum > 0)
-                    { 
+                    {
                         var categoryIds = worksheet.Cells[endRow, categoryCellNum].Value.Return(p => p.ToString(), string.Empty);
 
-                        if (!categoryIds.IsEmpty())
+                        if (!string.IsNullOrEmpty(categoryIds))
                             allCategoriesNames.AddRange(categoryIds.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()));
                     }
 
@@ -455,14 +458,14 @@ namespace Nop.Services.ExportImport
                     {
                         var sku = worksheet.Cells[endRow, skuCellNum].Value.Return(p => p.ToString(), string.Empty);
 
-                        if (!sku.IsEmpty())
+                        if (!string.IsNullOrEmpty(sku))
                             allSku.Add(sku);
                     }
 
                     if (manufacturerCellNum > 0)
-                    { 
+                    {
                         var manufacturerIds = worksheet.Cells[endRow, manufacturerCellNum].Value.Return(p => p.ToString(), string.Empty);
-                        if (!manufacturerIds.IsEmpty())
+                        if (!string.IsNullOrEmpty(manufacturerIds))
                             allManufacturersNames.AddRange(manufacturerIds.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()));
                     }
 
@@ -536,7 +539,7 @@ namespace Nop.Services.ExportImport
 
                             var productAttributeId = managerProductAttribute.GetProperty("AttributeId").IntValue;
                             var attributeControlTypeId = managerProductAttribute.GetProperty("AttributeControlType").IntValue;
-                            
+
                             var productAttributeValueId = managerProductAttribute.GetProperty("ProductAttributeValueId").IntValue;
                             var associatedProductId = managerProductAttribute.GetProperty("AssociatedProductId").IntValue;
                             var valueName = managerProductAttribute.GetProperty("ValueName").StringValue;
@@ -556,7 +559,7 @@ namespace Nop.Services.ExportImport
                             var attributeDisplayOrder = managerProductAttribute.GetProperty("AttributeDisplayOrder").IntValue;
 
                             var productAttributeMapping = lastLoadedProduct.ProductAttributeMappings.FirstOrDefault(pam => pam.ProductAttributeId == productAttributeId);
-                            
+
                             if (productAttributeMapping == null)
                             {
                                 //insert mapping
@@ -935,7 +938,7 @@ namespace Nop.Services.ExportImport
                     //sets the current vendor for the new product
                     if (isNew && _workContext.CurrentVendor != null)
                         product.VendorId = _workContext.CurrentVendor.Id;
-                    
+
                     product.UpdatedOnUtc = DateTime.UtcNow;
 
                     if (isNew)
@@ -953,7 +956,7 @@ namespace Nop.Services.ExportImport
                         _productService.AddStockQuantityHistoryEntry(product, product.StockQuantity - previousStockQuantity, product.StockQuantity,
                             product.WarehouseId, _localizationService.GetResource("Admin.StockQuantityHistory.Messages.ImportProduct.Edit"));
                     }
-                    //warehouse is changed 
+                    //warehouse is changed
                     else
                     {
                         //compose a message
@@ -989,7 +992,7 @@ namespace Nop.Services.ExportImport
                     tempProperty = manager.GetProperty("Categories");
 
                     if (tempProperty != null)
-                    { 
+                    {
                         var categoryNames = tempProperty.StringValue;
 
                         //category mappings
@@ -999,7 +1002,7 @@ namespace Nop.Services.ExportImport
                         {
                             if (categories.Any(c => c == categoryId))
                                 continue;
-                       
+
                             var productCategory = new ProductCategory
                             {
                                 ProductId = product.Id,
@@ -1079,7 +1082,7 @@ namespace Nop.Services.ExportImport
                     //_productService.UpdateHasTierPricesProperty(product);
                     //_productService.UpdateHasDiscountsApplied(product);
                 }
-               
+
                 if (_mediaSettings.ImportProductImagesUsingHash && _pictureService.StoreInDb && _dataProvider.SupportedLengthOfBinaryHash() > 0)
                     ImportProductImagesUsingHash(productPictureMetadata, allProductsBySku);
                 else
@@ -1089,7 +1092,7 @@ namespace Nop.Services.ExportImport
                 _customerActivityService.InsertActivity("ImportProducts", _localizationService.GetResource("ActivityLog.ImportProducts"), countProductsInFile);
             }
         }
-        
+
         /// <summary>
         /// Import newsletter subscribers from TXT file
         /// </summary>

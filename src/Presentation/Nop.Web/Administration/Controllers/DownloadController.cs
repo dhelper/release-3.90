@@ -1,11 +1,12 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Web;
-using System.Web.Mvc;
 using Nop.Core;
 using Nop.Core.Domain.Media;
 using Nop.Services.Media;
 using Nop.Web.Framework.Security;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Admin.Controllers
 {
@@ -42,9 +43,9 @@ namespace Nop.Admin.Controllers
         }
 
         [HttpPost]
-        [ValidateInput(false)]
+
         //do not validate request token (XSRF)
-        [AdminAntiForgery(true)] 
+        [AdminAntiForgery(true)]
         public virtual ActionResult SaveDownloadUrl(string downloadUrl)
         {
             //insert
@@ -110,8 +111,8 @@ namespace Nop.Admin.Controllers
 
             //when returning JSON the mime-type must be set to text/plain
             //otherwise some browsers will pop-up a "Save As" dialog.
-            return Json(new { success = true, 
-                downloadId = download.Id, 
+            return Json(new { success = true,
+                downloadId = download.Id,
                 downloadUrl = Url.Action("DownloadFile", new { downloadGuid= download.DownloadGuid }) },
                 MimeTypes.TextPlain);
         }

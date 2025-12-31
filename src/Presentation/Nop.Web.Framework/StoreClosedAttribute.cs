@@ -1,13 +1,16 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Web;
-using System.Web.Mvc;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain;
 using Nop.Core.Infrastructure;
 using Nop.Services.Security;
 using Nop.Services.Topics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Routing;
+
 
 namespace Nop.Web.Framework
 {
@@ -19,7 +22,7 @@ namespace Nop.Web.Framework
         private readonly bool _ignore;
 
         /// <summary>
-        /// Ctor 
+        /// Ctor
         /// </summary>
         /// <param name="ignore">Pass false in order to ignore this functionality for a certain action method</param>
         public StoreClosedAttribute(bool ignore = false)
@@ -32,7 +35,7 @@ namespace Nop.Web.Framework
             if (filterContext == null || filterContext.HttpContext == null)
                 return;
 
-            //search the solution by "[StoreClosed(true)]" keyword 
+            //search the solution by "[StoreClosed(true)]" keyword
             //in order to find method available even when a store is closed
             if (_ignore)
                 return;
@@ -47,10 +50,6 @@ namespace Nop.Web.Framework
 
             string controllerName = filterContext.Controller.ToString();
             if (String.IsNullOrEmpty(controllerName))
-                return;
-
-            //don't apply filter to child methods
-            if (filterContext.IsChildAction)
                 return;
 
             if (!DataSettingsHelper.DatabaseIsInstalled())
@@ -80,7 +79,8 @@ namespace Nop.Web.Framework
             if (permissionService.Authorize(StandardPermissionProvider.AccessClosedStore))
                 return;
 
-            var storeClosedUrl = new UrlHelper(filterContext.RequestContext).RouteUrl("StoreClosed");
+            var urlHelper = new UrlHelper(filterContext);
+            var storeClosedUrl = urlHelper.RouteUrl("StoreClosed");
             filterContext.Result = new RedirectResult(storeClosedUrl);
         }
     }

@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Web.Mvc;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Infrastructure;
@@ -12,6 +11,11 @@ using Nop.Services.Stores;
 using Nop.Web.Framework.Kendoui;
 using Nop.Web.Framework.Localization;
 using Nop.Web.Framework.UI;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
 
 namespace Nop.Web.Framework.Controllers
 {
@@ -60,15 +64,36 @@ namespace Nop.Web.Framework.Controllers
         {
             //Original source code: http://craftycodeblog.com/2010/05/15/asp-net-mvc-render-partial-view-to-string/
             if (string.IsNullOrEmpty(viewName))
-                viewName = this.ControllerContext.RouteData.GetRequiredString("action");
+                viewName = this.ControllerContext.RouteData.Values["action"]?.ToString();
 
             this.ViewData.Model = model;
 
-            using (var sw = new StringWriter())
+using (var sw = new StringWriter())
             {
-                ViewEngineResult viewResult = System.Web.Mvc.ViewEngines.Engines.FindPartialView(this.ControllerContext, viewName);
-                var viewContext = new ViewContext(this.ControllerContext, viewResult.View, this.ViewData, this.TempData, sw);
-                viewResult.View.Render(viewContext, sw);
+                var viewEngine = EngineContext.Current.Resolve<ICompositeViewEngine>();
+                ViewEngineResult viewResult = viewEngine.FindView(this.ControllerContext, viewName, false);
+
+                if (!viewResult.Success)
+                {
+                    viewResult = viewEngine.GetView(null, viewName, false);
+                }
+
+                if (!viewResult.Success)
+                {
+                    throw new InvalidOperationException($"Could not find view '{viewName}'");
+                }
+
+                var viewContext = new ViewContext(
+                    this.ControllerContext,
+                    viewResult.View,
+                    this.ViewData,
+                    this.TempData,
+                    sw,
+                    new HtmlHelperOptions()
+                );
+
+                var task = viewResult.View.RenderAsync(viewContext);
+                task.Wait();
 
                 return sw.GetStringBuilder().ToString();
             }

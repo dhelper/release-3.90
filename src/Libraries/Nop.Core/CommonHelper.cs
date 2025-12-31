@@ -11,6 +11,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web;
 using System.Web.Hosting;
+using AspNetHostingPermission = System.Web.AspNetHostingPermission;
+using AspNetHostingPermissionLevel = System.Web.AspNetHostingPermissionLevel;
 
 namespace Nop.Core
 {
@@ -352,6 +354,6 @@ namespace Nop.Core
             string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
             path = path.Replace("~/", "").TrimStart('/').Replace('/', '\\');
             return Path.Combine(baseDirectory, path);
-        }        
+        }
     }
 }

@@ -1,14 +1,17 @@
-﻿//Contributor: MvcContrib.TestHelper
+//Contributor: MvcContrib.TestHelper
 
 using System;
 using System.Collections.Specialized;
 using System.Linq.Expressions;
 using System.Reflection;
-using System.Web;
-using System.Web.Mvc;
-using System.Web.Routing;
 using Nop.Core.Fakes;
 using Nop.Tests;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Routing;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Web.MVC.Tests.Public.Infrastructure
 {
@@ -30,7 +33,7 @@ namespace Nop.Web.MVC.Tests.Public.Infrastructure
     {
         #region Utilities
 
-        private static HttpContextBase FakeHttpContext(string url, HttpVerbs? httpMethod, HttpVerbs? formMethod)
+        private static HttpContext FakeHttpContext(string url, HttpVerbs? httpMethod, HttpVerbs? formMethod)
         {
             NameValueCollection form = null;
 
@@ -45,18 +48,18 @@ namespace Nop.Web.MVC.Tests.Public.Infrastructure
             return context;
         }
 
-        private static HttpContextBase FakeHttpContext(string url, string method)
+        private static HttpContext FakeHttpContext(string url, string method)
         {
             var httpMethod = (HttpVerbs)Enum.Parse(typeof(HttpVerbs), method);
             return FakeHttpContext(url, httpMethod, null);
         }
 
-        private static HttpContextBase FakeHttpContext(string url, HttpVerbs? httpMethod)
+        private static HttpContext FakeHttpContext(string url, HttpVerbs? httpMethod)
         {
             return FakeHttpContext(url, httpMethod, null);
         }
         
-        private static HttpContextBase FakeHttpContext(string url)
+        private static HttpContext FakeHttpContext(string url)
         {
             return FakeHttpContext(url, null, null);
         }
@@ -142,7 +145,7 @@ namespace Nop.Web.MVC.Tests.Public.Infrastructure
         /// <returns></returns>
         public static RouteData Route(string url, string httpMethod)
         {
-            var context = FakeHttpContext(url, httpMethod);
+            HttpContext context = FakeHttpContext(url, httpMethod);
             return RouteTable.Routes.GetRouteData(context);
         }
 
@@ -153,7 +156,7 @@ namespace Nop.Web.MVC.Tests.Public.Infrastructure
         /// <returns>A matching <see cref="RouteData" />, or null.</returns>
         public static RouteData Route(this string url)
         {
-            var context = FakeHttpContext(url);
+            HttpContext context = FakeHttpContext(url);
             return RouteTable.Routes.GetRouteData(context);
         }
 
@@ -166,7 +169,7 @@ namespace Nop.Web.MVC.Tests.Public.Infrastructure
         /// <returns></returns>
         public static RouteData Route(this string url, HttpVerbs httpMethod, HttpVerbs formMethod)
         {
-            var context = FakeHttpContext(url, httpMethod, formMethod);
+            HttpContext context = FakeHttpContext(url, httpMethod, formMethod);
             var route = RouteTable.Routes.GetRouteData(context);
 
             // cater for SimplyRestful methods and others
@@ -183,7 +186,7 @@ namespace Nop.Web.MVC.Tests.Public.Infrastructure
         /// <returns></returns>
         public static RouteData Route(this string url, HttpVerbs httpMethod)
         {
-            var context = FakeHttpContext(url, httpMethod);
+            HttpContext context = FakeHttpContext(url, httpMethod);
             var route = RouteTable.Routes.GetRouteData(context);
 
             // cater for SimplyRestful methods and others

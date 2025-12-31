@@ -1,8 +1,11 @@
-﻿using System;
+using System;
 using System.Linq;
-using System.Web.Mvc;
 using Nop.Core.Domain.Catalog;
 using Nop.Services.Common;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Admin.Extensions
 {

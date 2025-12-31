@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Text;
-using System.Web.Mvc;
 using System.Web.Mvc.Html;
 using Nop.Core;
 using Nop.Core.Caching;
@@ -12,6 +11,12 @@ using Nop.Web.Framework.UI.Paging;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Boards;
 using Nop.Web.Models.Common;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Html;
+
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+
 
 namespace Nop.Web.Extensions
 {
@@ -24,7 +29,7 @@ namespace Nop.Web.Extensions
         /// <param name="html">HTML Helper</param>
         /// <param name="name">Name</param>
         /// <returns>Editor</returns>
-        public static MvcHtmlString BBCodeEditor<TModel>(this HtmlHelper<TModel> html, string name)
+        public static HtmlString BBCodeEditor<TModel>(this HtmlHelper<TModel> html, string name)
         {
             var sb = new StringBuilder();
 
@@ -46,7 +51,7 @@ namespace Nop.Web.Extensions
         //we have two pagers:
         //The first one can have custom routes
         //The second one just adds query string parameter
-        public static MvcHtmlString Pager<TModel>(this HtmlHelper<TModel> html, PagerModel model)
+        public static HtmlString Pager<TModel>(this HtmlHelper<TModel> html, PagerModel model)
         {
             if (model.TotalRecords == 0)
                 return null;
@@ -174,7 +179,7 @@ namespace Nop.Web.Extensions
             }
             return MvcHtmlString.Create(result);
         }
-        public static MvcHtmlString ForumTopicSmallPager<TModel>(this HtmlHelper<TModel> html, ForumTopicRowModel model)
+        public static HtmlString ForumTopicSmallPager<TModel>(this HtmlHelper<TModel> html, ForumTopicRowModel model)
         {
             var localizationService = EngineContext.Current.Resolve<ILocalizationService>();
 

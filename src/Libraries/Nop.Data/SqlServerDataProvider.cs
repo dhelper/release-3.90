@@ -1,14 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
-using System.Data.SqlClient;
 using System.IO;
 using System.Text;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Data.Initializers;
+using Microsoft.Data.SqlClient;
+
 
 namespace Nop.Data
 {

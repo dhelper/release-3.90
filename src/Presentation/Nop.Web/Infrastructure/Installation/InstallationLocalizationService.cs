@@ -1,12 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Web;
 using System.Xml;
 using Nop.Core;
 using Nop.Core.Infrastructure;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Web.Infrastructure.Installation
 {
@@ -52,7 +53,7 @@ namespace Nop.Web.Infrastructure.Installation
         /// <returns>Current language</returns>
         public virtual InstallationLanguage GetCurrentLanguage()
         {
-            var httpContext = EngineContext.Current.Resolve<HttpContextBase>();
+            HttpContext httpContext = EngineContext.Current.Resolve<HttpContext>();
 
             var cookieLanguageCode = "";
             var cookie = httpContext.Request.Cookies[LanguageCookieName];
@@ -97,7 +98,7 @@ namespace Nop.Web.Infrastructure.Installation
         /// <param name="languageCode">Language code</param>
         public virtual void SaveCurrentLanguage(string languageCode)
         {
-            var httpContext = EngineContext.Current.Resolve<HttpContextBase>();
+            HttpContext httpContext = EngineContext.Current.Resolve<HttpContext>();
 
             var cookie = new HttpCookie(LanguageCookieName);
             cookie.HttpOnly = true;

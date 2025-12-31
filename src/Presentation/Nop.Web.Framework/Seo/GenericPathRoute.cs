@@ -1,12 +1,14 @@
-﻿using System;
-using System.Web;
-using System.Web.Routing;
+using System;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Infrastructure;
 using Nop.Services.Events;
 using Nop.Services.Seo;
 using Nop.Web.Framework.Localization;
+using Microsoft.AspNetCore.Routing;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Web.Framework.Seo
 {
@@ -51,7 +53,7 @@ namespace Nop.Web.Framework.Seo
         }
 
         /// <summary>
-        /// Initializes a new instance of the System.Web.Routing.Route class, using the specified URL pattern, handler class, default parameter values, 
+        /// Initializes a new instance of the System.Web.Routing.Route class, using the specified URL pattern, handler class, default parameter values,
         /// constraints,and custom values.
         /// </summary>
         /// <param name="url">The URL pattern for the route.</param>
@@ -65,7 +67,7 @@ namespace Nop.Web.Framework.Seo
         }
 
         #endregion
-        
+
         #region Methods
 
         /// <summary>
@@ -75,7 +77,7 @@ namespace Nop.Web.Framework.Seo
         /// <returns>
         /// An object that contains the values from the route definition.
         /// </returns>
-        public override RouteData GetRouteData(HttpContextBase httpContext)
+        public override RouteData GetRouteData(HttpContext httpContext)
         {
             RouteData data = base.GetRouteData(httpContext);
             if (data != null && DataSettingsHelper.DatabaseIsInstalled())
@@ -93,9 +95,8 @@ namespace Nop.Web.Framework.Seo
 
                     //var webHelper = EngineContext.Current.Resolve<IWebHelper>();
                     //var response = httpContext.Response;
-                    //response.Status = "302 Found";
-                    //response.RedirectLocation = webHelper.GetStoreLocation(false);
-                    //response.End();
+                    //response.StatusCode = 302;
+                    //response.Headers["Location"] = webHelper.GetStoreLocation(false);
                     //return null;
 
                     data.Values["controller"] = "Common";
@@ -113,9 +114,8 @@ namespace Nop.Web.Framework.Seo
 
                         //var webHelper = EngineContext.Current.Resolve<IWebHelper>();
                         //var response = httpContext.Response;
-                        //response.Status = "302 Found";
-                        //response.RedirectLocation = webHelper.GetStoreLocation(false);
-                        //response.End();
+                        //response.StatusCode = 302;
+                        //response.Headers["Location"] = webHelper.GetStoreLocation(false);
                         //return null;
 
                         data.Values["controller"] = "Common";
@@ -126,9 +126,8 @@ namespace Nop.Web.Framework.Seo
                     //the active one is found
                     var webHelper = EngineContext.Current.Resolve<IWebHelper>();
                     var response = httpContext.Response;
-                    response.Status = "301 Moved Permanently";
-                    response.RedirectLocation = string.Format("{0}{1}", webHelper.GetStoreLocation(), activeSlug);
-                    response.End();
+                    response.StatusCode = 301;
+                    response.Headers["Location"] = string.Format("{0}{1}", webHelper.GetStoreLocation(), activeSlug);
                     return null;
                 }
 
@@ -136,16 +135,15 @@ namespace Nop.Web.Framework.Seo
                 //otherwise, it can cause some issues when customers choose a new language but a slug stays the same
                 var workContext = EngineContext.Current.Resolve<IWorkContext>();
                 var slugForCurrentLanguage = SeoExtensions.GetSeName(urlRecord.EntityId, urlRecord.EntityName, workContext.WorkingLanguage.Id);
-                if (!String.IsNullOrEmpty(slugForCurrentLanguage) && 
+                if (!String.IsNullOrEmpty(slugForCurrentLanguage) &&
                     !slugForCurrentLanguage.Equals(slug, StringComparison.InvariantCultureIgnoreCase))
                 {
                     //we should make not null or "" validation above because some entities does not have SeName for standard (ID=0) language (e.g. news, blog posts)
                     var webHelper = EngineContext.Current.Resolve<IWebHelper>();
                     var response = httpContext.Response;
                     //response.Status = "302 Found";
-                    response.Status = "302 Moved Temporarily";
-                    response.RedirectLocation = string.Format("{0}{1}", webHelper.GetStoreLocation(), slugForCurrentLanguage);
-                    response.End();
+                    response.StatusCode = 302;
+                    response.Headers["Location"] = string.Format("{0}{1}", webHelper.GetStoreLocation(), slugForCurrentLanguage);
                     return null;
                 }
 

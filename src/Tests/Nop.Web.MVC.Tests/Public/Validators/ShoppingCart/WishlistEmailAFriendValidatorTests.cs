@@ -1,7 +1,9 @@
-﻿using FluentValidation.TestHelper;
+using FluentValidation.TestHelper;
 using Nop.Web.Models.ShoppingCart;
 using Nop.Web.Validators.ShoppingCart;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Public.Validators.ShoppingCart
 {

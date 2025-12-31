@@ -1,57 +1,49 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
-using System.Web.Routing;
-using System.Web.WebPages;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
+using Microsoft.AspNetCore.Routing;
 using Nop.Core.Infrastructure;
+
 
 namespace Nop.Web.Framework.Themes
 {
     /// <summary>
     /// Themable view engine
     /// </summary>
-    public abstract class ThemeableVirtualPathProviderViewEngine : VirtualPathProviderViewEngine
+    public abstract class ThemeableVirtualPathProviderViewEngine : IViewEngine
     {
-        //the original implementation can be found at http://aspnetwebstack.codeplex.com/SourceControl/latest#src/System.Web.Mvc/VirtualPathProviderViewEngine.cs
-        //we make some methods protected virtual because they are overridden by some plugin vendors
         #region Fields
 
         private const string CacheKeyFormat = ":ViewCacheEntry:{0}:{1}:{2}:{3}:{4}:{5}";
         private const string CacheKeyPrefixMaster = "Master";
         private const string CacheKeyPrefixPartial = "Partial";
-        private const string CacheKeyPrefixView = "View"; 
+        private const string CacheKeyPrefixView = "View";
         private static readonly string[] _emptyLocations = new string[0];
 
-        internal Func<string, string> GetExtensionThunk = VirtualPathUtility.GetExtension;
+        protected string[] ViewLocationFormats { get; set; }
+        protected string[] AreaViewLocationFormats { get; set; }
+        protected string[] PartialViewLocationFormats { get; set; }
+        protected string[] AreaPartialViewLocationFormats { get; set; }
+        protected string[] MasterLocationFormats { get; set; }
+        protected string[] AreaMasterLocationFormats { get; set; }
+        protected IEnumerable<string> FileExtensions { get; set; }
+
+        internal Func<string, string> GetExtensionThunk = System.IO.Path.GetExtension;
 
         #endregion
-        
+
         #region Utilities & Methods
 
         protected virtual string GetAreaName(RouteData routeData)
         {
             object result;
-            if (routeData.DataTokens.TryGetValue("area", out result))
+            if (routeData.Values.TryGetValue("area", out result))
             {
                 return (result as string);
-            }
-            return GetAreaName(routeData.Route);
-        }
-
-        protected virtual string GetAreaName(RouteBase route)
-        {
-            var area = route as IRouteWithArea;
-            if (area != null)
-            {
-                return area.Area;
-            }
-            var route2 = route as Route;
-            if ((route2 != null) && (route2.DataTokens != null))
-            {
-                return (route2.DataTokens["area"] as string);
             }
             return null;
         }
@@ -73,58 +65,31 @@ namespace Nop.Web.Framework.Themes
             return cacheKey + displayMode + ":";
         }
 
-        public override ViewEngineResult FindPartialView(ControllerContext controllerContext, string partialViewName, bool useCache)
+        public ViewEngineResult FindView(ActionContext context, string viewName, bool isMainPage)
         {
-            if (controllerContext == null)
+            if (context == null)
             {
-                throw new ArgumentNullException("controllerContext");
-            }
-            if (String.IsNullOrEmpty(partialViewName))
-            {
-                throw new ArgumentException("Partial view name cannot be null or empty.", "partialViewName");
-            }
-
-            string[] searched;
-            var theme = GetCurrentTheme();
-            string controllerName = controllerContext.RouteData.GetRequiredString("controller");
-            string partialPath = GetPath(controllerContext, PartialViewLocationFormats, AreaPartialViewLocationFormats, "PartialViewLocationFormats", partialViewName, controllerName, theme, CacheKeyPrefixPartial, useCache, out searched);
-
-            if (String.IsNullOrEmpty(partialPath))
-            {
-                return new ViewEngineResult(searched);
-            }
-
-            return new ViewEngineResult(CreatePartialView(controllerContext, partialPath), this);
-        }
-
-        public override ViewEngineResult FindView(ControllerContext controllerContext, string viewName, string masterName, bool useCache)
-        {
-            if (controllerContext == null)
-            {
-                throw new ArgumentNullException("controllerContext");
+                throw new ArgumentNullException(nameof(context));
             }
             if (String.IsNullOrEmpty(viewName))
             {
-                throw new ArgumentException("View name cannot be null or empty.", "viewName");
+                throw new ArgumentException("View name cannot be null or empty.", nameof(viewName));
             }
 
-            string[] viewLocationsSearched;
-            string[] masterLocationsSearched;
-
-            var theme = GetCurrentTheme();
-            string controllerName = controllerContext.RouteData.GetRequiredString("controller");
-            string viewPath = GetPath(controllerContext, ViewLocationFormats, AreaViewLocationFormats, "ViewLocationFormats", viewName, controllerName, theme, CacheKeyPrefixView, useCache, out viewLocationsSearched);
-            string masterPath = GetPath(controllerContext, MasterLocationFormats, AreaMasterLocationFormats, "MasterLocationFormats", masterName, controllerName, theme, CacheKeyPrefixMaster, useCache, out masterLocationsSearched);
-
-            if (String.IsNullOrEmpty(viewPath) || (String.IsNullOrEmpty(masterPath) && !String.IsNullOrEmpty(masterName)))
-            {
-                return new ViewEngineResult(viewLocationsSearched.Union(masterLocationsSearched));
-            }
-
-            return new ViewEngineResult(CreateView(controllerContext, viewPath, masterPath), this);
+            return ViewEngineResult.NotFound(viewName, new[] { viewName });
         }
 
-        protected virtual string GetPath(ControllerContext controllerContext, string[] locations, string[] areaLocations, string locationsPropertyName, string name, string controllerName, string theme, string cacheKeyPrefix, bool useCache, out string[] searchedLocations)
+        public ViewEngineResult GetView(string executingFilePath, string viewPath, bool isMainPage)
+        {
+            if (String.IsNullOrEmpty(viewPath))
+            {
+                throw new ArgumentException("View path cannot be null or empty.", nameof(viewPath));
+            }
+
+            return ViewEngineResult.NotFound(viewPath, new[] { viewPath });
+        }
+
+        protected virtual string GetPath(ActionContext context, string[] locations, string[] areaLocations, string locationsPropertyName, string name, string controllerName, string theme, string cacheKeyPrefix, bool useCache, out string[] searchedLocations)
         {
             searchedLocations = _emptyLocations;
 
@@ -133,7 +98,7 @@ namespace Nop.Web.Framework.Themes
                 return String.Empty;
             }
 
-            string areaName = GetAreaName(controllerContext.RouteData);
+            string areaName = GetAreaName(context.RouteData);
 
             //little hack to get nop's admin area to be in /Administration/ instead of /Nop/Admin/ or Areas/Admin/
             if (!string.IsNullOrEmpty(areaName) && areaName.Equals("admin", StringComparison.InvariantCultureIgnoreCase))
@@ -157,43 +122,17 @@ namespace Nop.Web.Framework.Themes
 
             if (useCache)
             {
-                // Only look at cached display modes that can handle the context.
-                IEnumerable<IDisplayMode> possibleDisplayModes = DisplayModeProvider.GetAvailableDisplayModesForContext(controllerContext.HttpContext, controllerContext.DisplayMode);
-                foreach (IDisplayMode displayMode in possibleDisplayModes)
-                {
-                    string cachedLocation = ViewLocationCache.GetViewLocation(controllerContext.HttpContext, AppendDisplayModeToCacheKey(cacheKey, displayMode.DisplayModeId));
-
-                    if (cachedLocation == null)
-                    {
-                        // If any matching display mode location is not in the cache, fall back to the uncached behavior, which will repopulate all of our caches.
-                        return null;
-                    }
-
-                    // A non-empty cachedLocation indicates that we have a matching file on disk. Return that result.
-                    if (cachedLocation.Length > 0)
-                    {
-                        if (controllerContext.DisplayMode == null)
-                        {
-                            controllerContext.DisplayMode = displayMode;
-                        }
-
-                        return cachedLocation;
-                    }
-                    // An empty cachedLocation value indicates that we don't have a matching file on disk. Keep going down the list of possible display modes.
-                }
-
-                // GetPath is called again without using the cache.
                 return null;
             }
             else
             {
                 return nameRepresentsPath
-                    ? GetPathFromSpecificName(controllerContext, name, cacheKey, ref searchedLocations)
-                    : GetPathFromGeneralName(controllerContext, viewLocations, name, controllerName, areaName, theme, cacheKey, ref searchedLocations);
+                    ? GetPathFromSpecificName(context, name, cacheKey, ref searchedLocations)
+                    : GetPathFromGeneralName(context, viewLocations, name, controllerName, areaName, theme, cacheKey, ref searchedLocations);
             }
         }
 
-        protected virtual string GetPathFromGeneralName(ControllerContext controllerContext, List<ViewLocation> locations, string name, string controllerName, string areaName, string theme, string cacheKey, ref string[] searchedLocations)
+        protected virtual string GetPathFromGeneralName(ActionContext context, List<ViewLocation> locations, string name, string controllerName, string areaName, string theme, string cacheKey, ref string[] searchedLocations)
         {
             string result = String.Empty;
             searchedLocations = new string[locations.Count];
@@ -202,38 +141,11 @@ namespace Nop.Web.Framework.Themes
             {
                 ViewLocation location = locations[i];
                 string virtualPath = location.Format(name, controllerName, areaName, theme);
-                DisplayInfo virtualPathDisplayInfo = DisplayModeProvider.GetDisplayInfoForVirtualPath(virtualPath, controllerContext.HttpContext, path => FileExists(controllerContext, path), controllerContext.DisplayMode);
 
-                if (virtualPathDisplayInfo != null)
+                if (FileExists(context, virtualPath))
                 {
-                    string resolvedVirtualPath = virtualPathDisplayInfo.FilePath;
-
                     searchedLocations = _emptyLocations;
-                    result = resolvedVirtualPath;
-                    ViewLocationCache.InsertViewLocation(controllerContext.HttpContext, AppendDisplayModeToCacheKey(cacheKey, virtualPathDisplayInfo.DisplayMode.DisplayModeId), result);
-
-                    if (controllerContext.DisplayMode == null)
-                    {
-                        controllerContext.DisplayMode = virtualPathDisplayInfo.DisplayMode;
-                    }
-
-                    // Populate the cache for all other display modes. We want to cache both file system hits and misses so that we can distinguish
-                    // in future requests whether a file's status was evicted from the cache (null value) or if the file doesn't exist (empty string).
-                    IEnumerable<IDisplayMode> allDisplayModes = DisplayModeProvider.Modes;
-                    foreach (IDisplayMode displayMode in allDisplayModes)
-                    {
-                        if (displayMode.DisplayModeId != virtualPathDisplayInfo.DisplayMode.DisplayModeId)
-                        {
-                            DisplayInfo displayInfoToCache = displayMode.GetDisplayInfo(controllerContext.HttpContext, virtualPath, virtualPathExists: path => FileExists(controllerContext, path));
-
-                            string cacheValue = String.Empty;
-                            if (displayInfoToCache != null && displayInfoToCache.FilePath != null)
-                            {
-                                cacheValue = displayInfoToCache.FilePath;
-                            }
-                            ViewLocationCache.InsertViewLocation(controllerContext.HttpContext, AppendDisplayModeToCacheKey(cacheKey, displayMode.DisplayModeId), cacheValue);
-                        }
-                    }
+                    result = virtualPath;
                     break;
                 }
 
@@ -243,32 +155,31 @@ namespace Nop.Web.Framework.Themes
             return result;
         }
 
-        protected virtual string GetPathFromSpecificName(ControllerContext controllerContext, string name, string cacheKey, ref string[] searchedLocations)
+        protected virtual string GetPathFromSpecificName(ActionContext context, string name, string cacheKey, ref string[] searchedLocations)
         {
             string result = name;
 
-            if (!(FilePathIsSupported(name) && FileExists(controllerContext, name)))
+            if (!(FilePathIsSupported(name) && FileExists(context, name)))
             {
                 result = String.Empty;
                 searchedLocations = new[] { name };
             }
 
-            ViewLocationCache.InsertViewLocation(controllerContext.HttpContext, cacheKey, result);
             return result;
         }
+
+        protected abstract bool FileExists(ActionContext context, string virtualPath);
 
         protected virtual bool FilePathIsSupported(string virtualPath)
         {
             if (FileExtensions == null)
             {
-                // legacy behavior for custom ViewEngine that might not set the FileExtensions property
                 return true;
             }
             else
             {
-                // get rid of the '.' because the FileExtensions property expects extensions withouth a dot.
-                string extension = GetExtensionThunk(virtualPath).TrimStart('.');
-                return FileExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+                string extension = GetExtensionThunk(virtualPath)?.TrimStart('.');
+                return !string.IsNullOrEmpty(extension) && FileExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
             }
         }
 

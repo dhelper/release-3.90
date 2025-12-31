@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web;
 using Nop.Core.Domain.Catalog;
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Services.Catalog
 {
@@ -13,21 +14,21 @@ namespace Nop.Services.Catalog
     {
         #region Fields
 
-        private readonly HttpContextBase _httpContext;
+        private readonly HttpContext _httpContext;
         private readonly IProductService _productService;
         private readonly CatalogSettings _catalogSettings;
 
         #endregion
 
         #region Ctor
-        
+
         /// <summary>
         /// Ctor
         /// </summary>
         /// <param name="httpContext">HTTP context</param>
         /// <param name="productService">Product service</param>
         /// <param name="catalogSettings">Catalog settings</param>
-        public RecentlyViewedProductsService(HttpContextBase httpContext, IProductService productService,
+        public RecentlyViewedProductsService(HttpContext httpContext, IProductService productService,
             CatalogSettings catalogSettings)
         {
             this._httpContext = httpContext;
@@ -56,22 +57,23 @@ namespace Nop.Services.Catalog
         protected IList<int> GetRecentlyViewedProductsIds(int number)
         {
             var productIds = new List<int>();
-            var recentlyViewedCookie = _httpContext.Request.Cookies.Get("NopCommerce.RecentlyViewedProducts");
-            if (recentlyViewedCookie == null)
+            var cookieValue = _httpContext.Request.Cookies["NopCommerce.RecentlyViewedProducts"];
+            if (string.IsNullOrEmpty(cookieValue))
                 return productIds;
-            string[] values = recentlyViewedCookie.Values.GetValues("RecentlyViewedProductIds");
-            if (values == null)
+            string[] values = cookieValue.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            if (values == null || values.Length == 0)
                 return productIds;
             foreach (string productId in values)
             {
-                int prodId = int.Parse(productId);
-                if (!productIds.Contains(prodId))
+                if (int.TryParse(productId, out int prodId))
                 {
-                    productIds.Add(prodId);
-                    if (productIds.Count >= number)
-                        break;
+                    if (!productIds.Contains(prodId))
+                    {
+                        productIds.Add(prodId);
+                        if (productIds.Count >= number)
+                            break;
+                    }
                 }
-
             }
 
             return productIds;
@@ -113,28 +115,21 @@ namespace Nop.Services.Catalog
                 if (oldProductId != productId)
                     newProductIds.Add(oldProductId);
 
-            var recentlyViewedCookie = _httpContext.Request.Cookies.Get("NopCommerce.RecentlyViewedProducts");
-            if (recentlyViewedCookie == null)
-            {
-                recentlyViewedCookie = new HttpCookie("NopCommerce.RecentlyViewedProducts");
-                recentlyViewedCookie.HttpOnly = true;
-            }
-            recentlyViewedCookie.Values.Clear();
             int maxProducts = _catalogSettings.RecentlyViewedProductsNumber;
             if (maxProducts <= 0)
                 maxProducts = 10;
-            int i = 1;
-            foreach (int newProductId in newProductIds)
-            {
-                recentlyViewedCookie.Values.Add("RecentlyViewedProductIds", newProductId.ToString());
-                if (i == maxProducts)
-                    break;
-                i++;
-            }
-            recentlyViewedCookie.Expires = DateTime.Now.AddDays(10.0);
-            _httpContext.Response.Cookies.Set(recentlyViewedCookie);
+
+            var productIdsToStore = newProductIds.Take(maxProducts).ToList();
+            var cookieValue = string.Join(",", productIdsToStore);
+
+            var cookieOptions = new CookieOptions();
+            cookieOptions.Expires = DateTime.Now.AddDays(10.0);
+            cookieOptions.HttpOnly = true;
+            cookieOptions.Path = "/";
+
+            _httpContext.Response.Cookies.Append("NopCommerce.RecentlyViewedProducts", cookieValue, cookieOptions);
         }
-        
+
         #endregion
     }
 }

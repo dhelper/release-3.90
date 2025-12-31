@@ -1,8 +1,9 @@
-﻿using System.Web.Mvc;
 using FluentValidation.Attributes;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Mvc;
 using Nop.Web.Validators.Catalog;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Web.Models.Catalog
 {

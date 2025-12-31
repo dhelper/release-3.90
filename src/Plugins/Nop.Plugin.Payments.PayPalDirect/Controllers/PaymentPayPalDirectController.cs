@@ -1,9 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Web.Mvc;
 using Nop.Core;
 using Nop.Core.Domain.Orders;
 using Nop.Core.Domain.Payments;
@@ -18,6 +17,14 @@ using Nop.Services.Payments;
 using Nop.Services.Stores;
 using Nop.Web.Framework.Controllers;
 using PayPal.Api;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace Nop.Plugin.Payments.PayPalDirect.Controllers
 {
@@ -120,7 +127,33 @@ namespace Nop.Plugin.Payments.PayPalDirect.Controllers
         #region Methods
 
         [AdminAuthorize]
-        [ChildActionOnly]
+        /* Added by CTA: This attribute is not available anymore. An alternative is using ViewComponents:
+Sample:
+
+public class SampleViewComponent : ViewComponent
+    {
+        private readonly InjectedService _injectedService;
+
+        public SampleViewComponent (InjectedService injectedService)
+        {
+            _injectedService = injectedService;
+        }
+
+
+       public IViewComponentResult Invoke(int parameter)
+        {
+            var object = _injectedService.SampleFunction(parameter);
+        // No name is specified, returns the view SampleView (same name as component)
+            return View(object);
+        }
+    }
+
+Then use this to call the view component from any view:
+
+    @await Component.InvokeAsync("SampleView", new { parameter = ""})
+
+https://docs.microsoft.com/en-us/aspnet/core/mvc/views/view-components?view=aspnetcore-3.1 */
+[ChildActionOnly]
         public ActionResult Configure()
         {
             //load settings for a chosen store scope
@@ -157,7 +190,33 @@ namespace Nop.Plugin.Payments.PayPalDirect.Controllers
         [HttpPost, ActionName("Configure")]
         [FormValueRequired("save")]
         [AdminAuthorize]
-        [ChildActionOnly]
+        /* Added by CTA: This attribute is not available anymore. An alternative is using ViewComponents:
+Sample:
+
+public class SampleViewComponent : ViewComponent
+    {
+        private readonly InjectedService _injectedService;
+
+        public SampleViewComponent (InjectedService injectedService)
+        {
+            _injectedService = injectedService;
+        }
+
+
+       public IViewComponentResult Invoke(int parameter)
+        {
+            var object = _injectedService.SampleFunction(parameter);
+        // No name is specified, returns the view SampleView (same name as component)
+            return View(object);
+        }
+    }
+
+Then use this to call the view component from any view:
+
+    @await Component.InvokeAsync("SampleView", new { parameter = ""})
+
+https://docs.microsoft.com/en-us/aspnet/core/mvc/views/view-components?view=aspnetcore-3.1 */
+[ChildActionOnly]
         public ActionResult Configure(ConfigurationModel model)
         {
             if (!ModelState.IsValid)
@@ -200,7 +259,33 @@ namespace Nop.Plugin.Payments.PayPalDirect.Controllers
         [HttpPost, ActionName("Configure")]
         [FormValueRequired("createwebhook")]
         [AdminAuthorize]
-        [ChildActionOnly]
+        /* Added by CTA: This attribute is not available anymore. An alternative is using ViewComponents:
+Sample:
+
+public class SampleViewComponent : ViewComponent
+    {
+        private readonly InjectedService _injectedService;
+
+        public SampleViewComponent (InjectedService injectedService)
+        {
+            _injectedService = injectedService;
+        }
+
+
+       public IViewComponentResult Invoke(int parameter)
+        {
+            var object = _injectedService.SampleFunction(parameter);
+        // No name is specified, returns the view SampleView (same name as component)
+            return View(object);
+        }
+    }
+
+Then use this to call the view component from any view:
+
+    @await Component.InvokeAsync("SampleView", new { parameter = ""})
+
+https://docs.microsoft.com/en-us/aspnet/core/mvc/views/view-components?view=aspnetcore-3.1 */
+[ChildActionOnly]
         public ActionResult GetWebhookId(ConfigurationModel model)
         {
             var payPalDirectPaymentSettings = _settingService.LoadSetting<PayPalDirectPaymentSettings>();
@@ -213,7 +298,33 @@ namespace Nop.Plugin.Payments.PayPalDirect.Controllers
             return Configure();
         }
 
-        [ChildActionOnly]
+        /* Added by CTA: This attribute is not available anymore. An alternative is using ViewComponents:
+Sample:
+
+public class SampleViewComponent : ViewComponent
+    {
+        private readonly InjectedService _injectedService;
+
+        public SampleViewComponent (InjectedService injectedService)
+        {
+            _injectedService = injectedService;
+        }
+
+
+       public IViewComponentResult Invoke(int parameter)
+        {
+            var object = _injectedService.SampleFunction(parameter);
+        // No name is specified, returns the view SampleView (same name as component)
+            return View(object);
+        }
+    }
+
+Then use this to call the view component from any view:
+
+    @await Component.InvokeAsync("SampleView", new { parameter = ""})
+
+https://docs.microsoft.com/en-us/aspnet/core/mvc/views/view-components?view=aspnetcore-3.1 */
+[ChildActionOnly]
         public ActionResult PaymentInfo()
         {
             var model = new PaymentInfoModel();
@@ -316,7 +427,7 @@ namespace Nop.Plugin.Payments.PayPalDirect.Controllers
                 if (!WebhookEvent.ValidateReceivedEvent(apiContext, Request.Headers, requestBody, payPalDirectPaymentSettings.WebhookId))
                 {
                     _logger.Error("PayPal error: webhook event was not validated");
-                    return new HttpStatusCodeResult(HttpStatusCode.OK);
+                    return new StatusCodeResult(StatusCodes.Status200OK);
                 }
 
                 var webhook = JsonFormatter.ConvertFromJson<WebhookEvent>(requestBody);
@@ -414,7 +525,7 @@ namespace Nop.Plugin.Payments.PayPalDirect.Controllers
                     }
                 }
 
-                return new HttpStatusCodeResult(HttpStatusCode.OK);
+                return new StatusCodeResult(StatusCodes.Status200OK);
             }
             catch (PayPal.PayPalException exc)
             {
@@ -433,7 +544,7 @@ namespace Nop.Plugin.Payments.PayPalDirect.Controllers
                 else
                     _logger.Error(exc.InnerException != null ? exc.InnerException.Message : exc.Message);
 
-                return new HttpStatusCodeResult(HttpStatusCode.OK);
+                return new StatusCodeResult(StatusCodes.Status200OK);
             }
         }
 

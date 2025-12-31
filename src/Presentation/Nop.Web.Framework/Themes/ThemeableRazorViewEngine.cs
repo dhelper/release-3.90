@@ -1,101 +1,59 @@
-﻿using System.Collections.Generic;
-using System.Web.Mvc;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Razor;
+
 
 namespace Nop.Web.Framework.Themes
 {
-    public class ThemeableRazorViewEngine : ThemeableVirtualPathProviderViewEngine
+    public class ThemeableRazorViewEngine : IViewLocationExpander
     {
-        public ThemeableRazorViewEngine()
+        public IEnumerable<string> ExpandViewLocations(ViewLocationExpanderContext context, IEnumerable<string> viewLocations)
         {
-            AreaViewLocationFormats = new[]
-                                          {
-                                              //themes
-                                              "~/Areas/{2}/Themes/{3}/Views/{1}/{0}.cshtml",
-                                              "~/Areas/{2}/Themes/{3}/Views/Shared/{0}.cshtml",
-                                              
-                                              //default
-                                              "~/Areas/{2}/Views/{1}/{0}.cshtml",
-                                              "~/Areas/{2}/Views/Shared/{0}.cshtml",
-                                          };
+            string theme = context.Values.ContainsKey("theme") ? context.Values["theme"] : string.Empty;
 
-            AreaMasterLocationFormats = new[]
-                                            {
-                                                //themes
-                                                "~/Areas/{2}/Themes/{3}/Views/{1}/{0}.cshtml",
-                                                "~/Areas/{2}/Themes/{3}/Views/Shared/{0}.cshtml",
+            var areaName = context.AreaName;
+            var isArea = !string.IsNullOrEmpty(areaName);
 
+            if (isArea)
+            {
+                var areaLocations = new[]
+                {
+                    //themes
+                    $"~/Areas/{areaName}/Themes/{theme}/Views/{{1}}/{{0}}.cshtml",
+                    $"~/Areas/{areaName}/Themes/{theme}/Views/Shared/{{0}}.cshtml",
 
-                                                //default
-                                                "~/Areas/{2}/Views/{1}/{0}.cshtml",
-                                                "~/Areas/{2}/Views/Shared/{0}.cshtml",
-                                            };
+                    //default
+                    $"~/Areas/{areaName}/Views/{{1}}/{{0}}.cshtml",
+                    $"~/Areas/{areaName}/Views/Shared/{{0}}.cshtml",
+                };
+                return areaLocations.Concat(viewLocations);
+            }
+            else
+            {
+                var locations = new[]
+                {
+                    //themes
+                    $"~/Themes/{theme}/Views/{{1}}/{{0}}.cshtml",
+                    $"~/Themes/{theme}/Views/Shared/{{0}}.cshtml",
 
-            AreaPartialViewLocationFormats = new[]
-                                                 {
-                                                     //themes
-                                                    "~/Areas/{2}/Themes/{3}/Views/{1}/{0}.cshtml",
-                                                    "~/Areas/{2}/Themes/{3}/Views/Shared/{0}.cshtml",
-                                                    
-                                                    //default
-                                                    "~/Areas/{2}/Views/{1}/{0}.cshtml",
-                                                    "~/Areas/{2}/Views/Shared/{0}.cshtml"
-                                                 };
+                    //default
+                    "~/Views/{1}/{0}.cshtml",
+                    "~/Views/Shared/{0}.cshtml",
 
-            ViewLocationFormats = new[]
-                                      {
-                                            //themes
-                                            "~/Themes/{2}/Views/{1}/{0}.cshtml", 
-                                            "~/Themes/{2}/Views/Shared/{0}.cshtml",
-
-                                            //default
-                                            "~/Views/{1}/{0}.cshtml", 
-                                            "~/Views/Shared/{0}.cshtml",
-
-                                            //Admin
-                                            "~/Administration/Views/{1}/{0}.cshtml",
-                                            "~/Administration/Views/Shared/{0}.cshtml",
-                                      };
-
-            MasterLocationFormats = new[]
-                                        {
-                                            //themes
-                                            "~/Themes/{2}/Views/{1}/{0}.cshtml", 
-                                            "~/Themes/{2}/Views/Shared/{0}.cshtml", 
-
-                                            //default
-                                            "~/Views/{1}/{0}.cshtml", 
-                                            "~/Views/Shared/{0}.cshtml"
-                                        };
-
-            PartialViewLocationFormats = new[]
-                                             {
-                                                 //themes
-                                                "~/Themes/{2}/Views/{1}/{0}.cshtml",
-                                                "~/Themes/{2}/Views/Shared/{0}.cshtml",
-
-                                                //default
-                                                "~/Views/{1}/{0}.cshtml", 
-                                                "~/Views/Shared/{0}.cshtml", 
-
-                                                //Admin
-                                                "~/Administration/Views/{1}/{0}.cshtml",
-                                                "~/Administration/Views/Shared/{0}.cshtml",
-                                             };
-
-            FileExtensions = new[] { "cshtml" };
+                    //Admin
+                    "~/Administration/Views/{1}/{0}.cshtml",
+                    "~/Administration/Views/Shared/{0}.cshtml",
+                };
+                return locations.Concat(viewLocations);
+            }
         }
 
-        protected override IView CreatePartialView(ControllerContext controllerContext, string partialPath)
+        public void PopulateValues(ViewLocationExpanderContext context)
         {
-            IEnumerable<string> fileExtensions = base.FileExtensions;
-            return new RazorView(controllerContext, partialPath, null, false, fileExtensions);
-            //return new RazorView(controllerContext, partialPath, layoutPath, runViewStartPages, fileExtensions, base.ViewPageActivator);
-        }
-
-        protected override IView CreateView(ControllerContext controllerContext, string viewPath, string masterPath)
-        {
-            IEnumerable<string> fileExtensions = base.FileExtensions;
-            return new RazorView(controllerContext, viewPath, masterPath, true, fileExtensions);
+            // Populate theme value from context if available
+            // This can be customized based on how themes are determined in the application
+            context.Values["theme"] = context.ActionContext.HttpContext.Items["theme"]?.ToString() ?? string.Empty;
         }
     }
 }

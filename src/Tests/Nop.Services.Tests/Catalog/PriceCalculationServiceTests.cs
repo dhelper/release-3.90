@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Autofac;
 using Nop.Core;
@@ -16,6 +16,8 @@ using Nop.Services.Discounts;
 using Nop.Tests;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Services.Tests.Catalog
 {

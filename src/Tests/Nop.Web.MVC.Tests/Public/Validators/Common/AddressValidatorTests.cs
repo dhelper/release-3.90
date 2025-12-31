@@ -1,10 +1,12 @@
-﻿using FluentValidation.TestHelper;
+using FluentValidation.TestHelper;
 using Nop.Core.Domain.Common;
 using Nop.Services.Directory;
 using Nop.Web.Models.Common;
 using Nop.Web.Validators.Common;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Public.Validators.Common
 {

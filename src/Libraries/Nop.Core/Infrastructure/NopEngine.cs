@@ -1,13 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.Mvc;
 using Autofac;
-using Autofac.Integration.Mvc;
 using AutoMapper;
 using Nop.Core.Configuration;
 using Nop.Core.Infrastructure.DependencyManagement;
 using Nop.Core.Infrastructure.Mapper;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Core.Infrastructure
 {
@@ -47,7 +47,7 @@ namespace Nop.Core.Infrastructure
         protected virtual void RegisterDependencies(NopConfig config)
         {
             var builder = new ContainerBuilder();
-            
+
             //dependencies
             var typeFinder = new WebAppTypeFinder();
             builder.RegisterInstance(config).As<NopConfig>().SingleInstance();
@@ -68,7 +68,9 @@ namespace Nop.Core.Infrastructure
             this._containerManager = new ContainerManager(container);
 
             //set dependency resolver
-            DependencyResolver.SetResolver(new AutofacDependencyResolver(container));
+            /* Added by CTA: This method is not supported. Use the startup class to register dependency containers */
+            // DependencyResolver is not available in ASP.NET Core.
+            // Dependency injection should be configured in Startup.ConfigureServices or Program.cs
         }
 
         /// <summary>
@@ -138,7 +140,7 @@ namespace Nop.Core.Infrastructure
         {
             return ContainerManager.Resolve(type);
         }
-        
+
         /// <summary>
         /// Resolve dependencies
         /// </summary>

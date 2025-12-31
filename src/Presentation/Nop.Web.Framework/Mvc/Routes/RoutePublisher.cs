@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.Routing;
 using Nop.Core.Infrastructure;
 using Nop.Core.Plugins;
+using Microsoft.AspNetCore.Routing;
+
 
 namespace Nop.Web.Framework.Mvc.Routes
 {

@@ -1,8 +1,9 @@
-﻿using System.Web.Mvc;
 using FluentValidation.Attributes;
 using Nop.Admin.Validators.Tax;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Mvc;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Admin.Models.Tax
 {

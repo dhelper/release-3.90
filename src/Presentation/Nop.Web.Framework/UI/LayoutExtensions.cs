@@ -1,5 +1,9 @@
-﻿using System.Web.Mvc;
 using Nop.Core.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Html;
+using System.Text.Encodings.Web;
+
 
 namespace Nop.Web.Framework.UI
 {
@@ -35,11 +39,11 @@ namespace Nop.Web.Framework.UI
         /// <param name="addDefaultTitle">A value indicating whether to insert a default title</param>
         /// <param name="part">Title part</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopTitle(this HtmlHelper html, bool addDefaultTitle = true, string part = "")
+        public static HtmlString NopTitle(this HtmlHelper html, bool addDefaultTitle = true, string part = "")
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
             html.AppendTitleParts(part);
-            return MvcHtmlString.Create(html.Encode(pageHeadBuilder.GenerateTitle(addDefaultTitle)));
+            return new HtmlString(HtmlEncoder.Default.Encode(pageHeadBuilder.GenerateTitle(addDefaultTitle)));
         }
 
 
@@ -69,11 +73,11 @@ namespace Nop.Web.Framework.UI
         /// <param name="html">HTML helper</param>
         /// <param name="part">Meta description part</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopMetaDescription(this HtmlHelper html, string part = "")
+        public static HtmlString NopMetaDescription(this HtmlHelper html, string part = "")
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
             html.AppendMetaDescriptionParts(part);
-            return MvcHtmlString.Create(html.Encode(pageHeadBuilder.GenerateMetaDescription()));
+            return new HtmlString(HtmlEncoder.Default.Encode(pageHeadBuilder.GenerateMetaDescription()));
         }
 
 
@@ -103,11 +107,11 @@ namespace Nop.Web.Framework.UI
         /// <param name="html">HTML helper</param>
         /// <param name="part">Meta keyword part</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopMetaKeywords(this HtmlHelper html, string part = "")
+        public static HtmlString NopMetaKeywords(this HtmlHelper html, string part = "")
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
             html.AppendMetaKeywordParts(part);
-            return MvcHtmlString.Create(html.Encode(pageHeadBuilder.GenerateMetaKeywords()));
+            return new HtmlString(HtmlEncoder.Default.Encode(pageHeadBuilder.GenerateMetaKeywords()));
         }
 
 
@@ -167,11 +171,11 @@ namespace Nop.Web.Framework.UI
         /// <param name="location">A location of the script element</param>
         /// <param name="bundleFiles">A value indicating whether to bundle script elements</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopScripts(this HtmlHelper html, UrlHelper urlHelper, 
+        public static HtmlString NopScripts(this HtmlHelper html, IUrlHelper urlHelper,
             ResourceLocation location, bool? bundleFiles = null)
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
-            return MvcHtmlString.Create(pageHeadBuilder.GenerateScripts(urlHelper, location, bundleFiles));
+            return new HtmlString(pageHeadBuilder.GenerateScripts(urlHelper, location, bundleFiles));
         }
 
 
@@ -227,11 +231,11 @@ namespace Nop.Web.Framework.UI
         /// <param name="location">A location of the script element</param>
         /// <param name="bundleFiles">A value indicating whether to bundle script elements</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopCssFiles(this HtmlHelper html, UrlHelper urlHelper,
+        public static HtmlString NopCssFiles(this HtmlHelper html, IUrlHelper urlHelper,
             ResourceLocation location, bool? bundleFiles = null)
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
-            return MvcHtmlString.Create(pageHeadBuilder.GenerateCssFiles(urlHelper, location, bundleFiles));
+            return new HtmlString(pageHeadBuilder.GenerateCssFiles(urlHelper, location, bundleFiles));
         }
 
 
@@ -261,11 +265,11 @@ namespace Nop.Web.Framework.UI
         /// <param name="html">HTML helper</param>
         /// <param name="part">Canonical URL part</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopCanonicalUrls(this HtmlHelper html, string part = "")
+        public static HtmlString NopCanonicalUrls(this HtmlHelper html, string part = "")
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
             html.AppendCanonicalUrlParts(part);
-            return MvcHtmlString.Create(pageHeadBuilder.GenerateCanonicalUrls());
+            return new HtmlString(pageHeadBuilder.GenerateCanonicalUrls());
         }
 
 
@@ -294,10 +298,10 @@ namespace Nop.Web.Framework.UI
         /// </summary>
         /// <param name="html">HTML helper</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopHeadCustom(this HtmlHelper html)
+        public static HtmlString NopHeadCustom(this HtmlHelper html)
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
-            return MvcHtmlString.Create(pageHeadBuilder.GenerateHeadCustom());
+            return new HtmlString(pageHeadBuilder.GenerateHeadCustom());
         }
 
 
@@ -328,7 +332,7 @@ namespace Nop.Web.Framework.UI
         /// <param name="part">CSS class</param>
         /// <param name="includeClassElement">A value indicating whether to include "class" attributes</param>
         /// <returns>Generated string</returns>
-        public static MvcHtmlString NopPageCssClasses(this HtmlHelper html, string part = "", bool includeClassElement = true)
+        public static HtmlString NopPageCssClasses(this HtmlHelper html, string part = "", bool includeClassElement = true)
         {
             var pageHeadBuilder = EngineContext.Current.Resolve<IPageHeadBuilder>();
             html.AppendPageCssClassParts(part);
@@ -338,7 +342,7 @@ namespace Nop.Web.Framework.UI
                 return null;
 
             var result = includeClassElement ? string.Format("class=\"{0}\"", classes) : classes;
-            return MvcHtmlString.Create(result);
+            return new HtmlString(result);
         }
 
 

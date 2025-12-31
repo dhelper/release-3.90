@@ -1,8 +1,10 @@
-﻿using FluentValidation.TestHelper;
+using FluentValidation.TestHelper;
 using Nop.Admin.Models.Vendors;
 using Nop.Admin.Validators.Vendors;
 using Nop.Web.MVC.Tests.Public.Validators;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Web.MVC.Tests.Admin.Validators.Vendors
 {

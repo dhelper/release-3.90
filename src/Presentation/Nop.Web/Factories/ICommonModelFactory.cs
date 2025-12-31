@@ -1,6 +1,7 @@
-﻿using System.Web.Mvc;
 using Nop.Core.Domain.Vendors;
 using Nop.Web.Models.Common;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Web.Factories
 {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Nop.Core;
@@ -23,6 +23,8 @@ using Nop.Services.Tax;
 using Nop.Services.Vendors;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Services.Tests.ExportImport
 {

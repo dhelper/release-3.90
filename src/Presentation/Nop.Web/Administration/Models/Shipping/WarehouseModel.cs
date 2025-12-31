@@ -1,9 +1,10 @@
-﻿using System.Web.Mvc;
 using FluentValidation.Attributes;
 using Nop.Admin.Models.Common;
 using Nop.Admin.Validators.Shipping;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Mvc;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Admin.Models.Shipping
 {

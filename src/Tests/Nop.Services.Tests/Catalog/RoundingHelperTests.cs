@@ -1,4 +1,4 @@
-﻿using Autofac;
+using Autofac;
 using Nop.Core;
 using Nop.Core.Domain.Directory;
 using Nop.Core.Infrastructure;
@@ -7,6 +7,8 @@ using Nop.Services.Catalog;
 using Nop.Tests;
 using NUnit.Framework;
 using Rhino.Mocks;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Services.Tests.Catalog
 {

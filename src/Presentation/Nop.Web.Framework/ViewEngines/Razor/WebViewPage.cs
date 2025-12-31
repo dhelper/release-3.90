@@ -1,11 +1,14 @@
-﻿using System.IO;
-using System.Web.Mvc;
+using System.IO;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Infrastructure;
 using Nop.Services.Localization;
 using Nop.Web.Framework.Localization;
 using Nop.Web.Framework.Themes;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
+
 
 namespace Nop.Web.Framework.ViewEngines.Razor
 {
@@ -13,7 +16,7 @@ namespace Nop.Web.Framework.ViewEngines.Razor
     /// Web view page
     /// </summary>
     /// <typeparam name="TModel">Model</typeparam>
-    public abstract class WebViewPage<TModel> : System.Web.Mvc.WebViewPage<TModel>
+    public abstract class WebViewPage<TModel> : RazorPage<TModel>
     {
         private ILocalizationService _localizationService;
         private Localizer _localizer;
@@ -47,9 +50,9 @@ namespace Nop.Web.Framework.ViewEngines.Razor
                 return _localizer;
             }
         }
-        public override void InitHelpers()
+        public override void BeginContext(int position, int length, bool isLiteral)
         {
-            base.InitHelpers();
+            base.BeginContext(position, length, isLiteral);
 
             if (DataSettingsHelper.DatabaseIsInstalled())
             {
@@ -57,7 +60,7 @@ namespace Nop.Web.Framework.ViewEngines.Razor
             }
         }
 
-        public override string Layout
+        public new string Layout
         {
             get
             {
@@ -65,12 +68,13 @@ namespace Nop.Web.Framework.ViewEngines.Razor
 
                 if (!string.IsNullOrEmpty(layout))
                 {
-                    var filename = Path.GetFileNameWithoutExtension(layout);
-                    ViewEngineResult viewResult = System.Web.Mvc.ViewEngines.Engines.FindView(ViewContext.Controller.ControllerContext, filename, "");
+                    var filename = System.IO.Path.GetFileNameWithoutExtension(layout);
+                    var viewEngine = EngineContext.Current.Resolve<ICompositeViewEngine>();
+                    var viewResult = viewEngine.FindView(ViewContext, filename, isMainPage: false);
 
                     if (viewResult.View != null && viewResult.View is RazorView)
                     {
-                        layout = (viewResult.View as RazorView).ViewPath;
+                        layout = (viewResult.View as RazorView).Path;
                     }
                 }
 

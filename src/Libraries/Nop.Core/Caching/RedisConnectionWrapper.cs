@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using Nop.Core.Configuration;
-using RedLock;
+using RedLockNet.SERedis;
+using RedLockNet.SERedis.Configuration;
 using StackExchange.Redis;
 
 namespace Nop.Core.Caching
@@ -18,7 +20,7 @@ namespace Nop.Core.Caching
         private readonly Lazy<string> _connectionString;
 
         private volatile ConnectionMultiplexer _connection;
-        private volatile RedisLockFactory _redisLockFactory;
+        private volatile RedLockFactory _redisLockFactory;
         private readonly object _lock = new object();
 
         #endregion
@@ -71,34 +73,19 @@ namespace Nop.Core.Caching
         }
 
         /// <summary>
-        /// Create instance of RedisLockFactory
+        /// Create instance of RedLockFactory
         /// </summary>
-        /// <returns>RedisLockFactory</returns>
-        protected RedisLockFactory CreateRedisLockFactory()
+        /// <returns>RedLockFactory</returns>
+        protected RedLockFactory CreateRedisLockFactory()
         {
-            //get password and value whether to use ssl from connection string
-            var password = string.Empty;
-            var useSsl = false;
-            foreach (var option in GetConnectionString().Split(',').Where(option => option.Contains('=')))
+//create RedisLockFactory for using Redlock distributed lock algorithm
+            //we use the existing ConnectionMultiplexer instance to avoid creating duplicate connections
+            var multiplexers = new List<RedLockMultiplexer>
             {
-                switch (option.Substring(0, option.IndexOf('=')).Trim().ToLowerInvariant())
-                {
-                    case "password":
-                        password = option.Substring(option.IndexOf('=') + 1).Trim();
-                        break;
-                    case "ssl":
-                        bool.TryParse(option.Substring(option.IndexOf('=') + 1).Trim(), out useSsl);
-                        break;
-                }
-            }
+                new RedLockMultiplexer(GetConnection())
+            };
 
-            //create RedisLockFactory for using Redlock distributed lock algorithm
-            return new RedisLockFactory(GetEndPoints().Select(endPoint => new RedisLockEndPoint
-            {
-                EndPoint = endPoint,
-                Password = password,
-                Ssl = useSsl
-            }));
+            return RedLockFactory.Create(multiplexers);
         }
 
         #endregion

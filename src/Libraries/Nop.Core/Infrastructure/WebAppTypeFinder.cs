@@ -1,13 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Web;
-using System.Web.Hosting;
 
 namespace Nop.Core.Infrastructure
 {
     /// <summary>
-    /// Provides information about types in the current web application. 
+    /// Provides information about types in the current web application.
     /// Optionally this class can look at all assemblies in the bin folder.
     /// </summary>
     public class WebAppTypeFinder : AppDomainTypeFinder
@@ -29,7 +27,7 @@ namespace Nop.Core.Infrastructure
             get { return _ensureBinFolderAssembliesLoaded; }
             set { _ensureBinFolderAssembliesLoaded = value; }
         }
-        
+
         #endregion
 
         #region Methods
@@ -40,13 +38,6 @@ namespace Nop.Core.Infrastructure
         /// <returns>The physical path. E.g. "c:\inetpub\wwwroot\bin"</returns>
         public virtual string GetBinDirectory()
         {
-            if (HostingEnvironment.IsHosted)
-            {
-                //hosted
-                return HttpRuntime.BinDirectory;
-            }
-
-            //not hosted. For example, run either in unit tests
             return AppDomain.CurrentDomain.BaseDirectory;
         }
 

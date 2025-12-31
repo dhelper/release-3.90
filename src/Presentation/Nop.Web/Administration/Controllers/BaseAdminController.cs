@@ -1,5 +1,4 @@
-﻿using System.Text;
-using System.Web.Mvc;
+using System.Text;
 using Newtonsoft.Json.Converters;
 using Nop.Core;
 using Nop.Core.Domain.Common;
@@ -8,6 +7,8 @@ using Nop.Services.Localization;
 using Nop.Web.Framework.Controllers;
 using Nop.Web.Framework.Mvc;
 using Nop.Web.Framework.Security;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace Nop.Admin.Controllers
 {

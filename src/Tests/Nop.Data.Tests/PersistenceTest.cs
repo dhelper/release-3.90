@@ -1,7 +1,9 @@
-﻿using System.Data.Entity;
+using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using Nop.Core;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
+
 
 namespace Nop.Data.Tests
 {

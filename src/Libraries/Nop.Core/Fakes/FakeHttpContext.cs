@@ -1,13 +1,19 @@
-﻿using System;
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Security.Claims;
 using System.Security.Principal;
+using System.Threading;
 using System.Web;
 using System.Web.SessionState;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+
 
 namespace Nop.Core.Fakes
 {
-    public class FakeHttpContext : HttpContextBase
+    public class FakeHttpContext : HttpContext
     {
         private readonly HttpCookieCollection _cookies;
         private readonly NameValueCollection _formParams;
@@ -15,11 +21,13 @@ namespace Nop.Core.Fakes
         private readonly NameValueCollection _queryStringParams;
         private readonly string _relativeUrl;
         private readonly string _method;
-        private readonly SessionStateItemCollection _sessionItems;
+        private readonly Dictionary<string, object> _sessionItems;
         private readonly NameValueCollection _serverVariables;
         private HttpResponseBase _response;
         private HttpRequestBase _request;
         private readonly IDictionary _items;
+        private readonly IFeatureCollection _features;
+        private readonly IServiceProvider _serviceProvider;
 
         public static FakeHttpContext Root()
         {
@@ -39,7 +47,7 @@ namespace Nop.Core.Fakes
         public FakeHttpContext(string relativeUrl,
             IPrincipal principal, NameValueCollection formParams,
             NameValueCollection queryStringParams, HttpCookieCollection cookies,
-            SessionStateItemCollection sessionItems, NameValueCollection serverVariables)
+            Dictionary<string, object> sessionItems, NameValueCollection serverVariables)
             : this(relativeUrl, null, principal, formParams, queryStringParams, cookies, sessionItems, serverVariables)
         {
         }
@@ -47,7 +55,7 @@ namespace Nop.Core.Fakes
         public FakeHttpContext(string relativeUrl, string method,
             IPrincipal principal, NameValueCollection formParams,
             NameValueCollection queryStringParams, HttpCookieCollection cookies,
-            SessionStateItemCollection sessionItems, NameValueCollection serverVariables)
+            Dictionary<string, object> sessionItems, NameValueCollection serverVariables)
         {
             _relativeUrl = relativeUrl;
             _method = method;
@@ -59,9 +67,60 @@ namespace Nop.Core.Fakes
             _serverVariables = serverVariables;
 
             _items = new Hashtable();
+            _features = new FeatureCollection();
+            _serviceProvider = null;
         }
 
-        public override HttpRequestBase Request
+        public override IFeatureCollection Features => _features;
+
+        public override HttpRequest Request => throw new NotImplementedException("Use the Request property with HttpRequestBase type instead");
+
+        public override HttpResponse Response => throw new NotImplementedException("Use the Response property with HttpResponseBase type instead");
+
+        public override ConnectionInfo Connection => throw new NotImplementedException();
+
+        public override WebSocketManager WebSockets => throw new NotImplementedException();
+
+        public override ClaimsPrincipal User
+        {
+            get { return _principal as ClaimsPrincipal ?? new ClaimsPrincipal(_principal); }
+            set { _principal = value; }
+        }
+
+        public override IDictionary<object, object> Items
+        {
+            get
+            {
+                var typedItems = new Dictionary<object, object>();
+                foreach (DictionaryEntry entry in _items)
+                {
+                    typedItems[entry.Key] = entry.Value;
+                }
+                return typedItems;
+            }
+            set
+            {
+                _items.Clear();
+                foreach (var item in value)
+                {
+                    _items[item.Key] = item.Value;
+                }
+            }
+        }
+
+        public override IServiceProvider RequestServices
+        {
+            get { return _serviceProvider; }
+            set { }
+        }
+
+        public override CancellationToken RequestAborted { get; set; }
+
+        public override string TraceIdentifier { get; set; }
+
+        public override ISession Session { get; set; }
+
+        public HttpRequestBase RequestBase
         {
             get
             {
@@ -75,7 +134,7 @@ namespace Nop.Core.Fakes
             _request = request;
         }
 
-        public override HttpResponseBase Response
+        public HttpResponseBase ResponseBase
         {
             get
             {
@@ -88,31 +147,15 @@ namespace Nop.Core.Fakes
             _response = response;
         }
 
-        public override IPrincipal User
+        public HttpSessionStateBase SessionState
         {
-            get { return _principal; }
-            set { _principal = value; }
+            get { throw new NotImplementedException("SessionState requires FakeHttpSessionState to be updated for .NET 8 compatibility"); }
         }
 
-        public override HttpSessionStateBase Session
+        public bool SkipAuthorization { get; set; }
+
+        public override void Abort()
         {
-            get { return new FakeHttpSessionState(_sessionItems); }
-        }
-
-        public override IDictionary Items
-        {
-            get
-            {
-                return _items;
-            }
-        }
-
-
-        public override bool SkipAuthorization { get; set; }
-
-        public override object GetService(Type serviceType)
-        {
-            return null;
         }
     }
 }
